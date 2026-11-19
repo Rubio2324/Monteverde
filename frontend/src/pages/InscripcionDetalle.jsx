@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import EstadoInscripcion from '../components/EstadoInscripcion'
+import { useResumen } from '../resumen'
 import { fechaHora } from '../util'
 
 const DESCARTABLES = ['revision', 'error']
@@ -18,6 +19,7 @@ export default function InscripcionDetalle() {
   const [error, setError] = useState('')
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const { recargar: recargarResumen } = useResumen()
 
   const cargar = useCallback(async () => {
     try {
@@ -38,6 +40,7 @@ export default function InscripcionDetalle() {
     try {
       await api(`/inscripciones/${id}/descartar`, { method: 'PATCH' })
       await cargar()
+      recargarResumen()
     } catch (e) {
       setMensaje(e.message)
     } finally {

@@ -1,42 +1,282 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
-import { modulosDe } from '../modulos'
-import { Icono } from './Iconos'
+import { NOMBRES_RUTA, modulosDe } from '../modulos'
+import { usePreferencias } from '../preferencias'
+import { useResumen } from '../resumen'
+import { Icono, Logo } from './Iconos'
 
-export default function Layout() {
-  const { user, salir } = useAuth()
-  const modulos = modulosDe(user.roles)
+const GRUPOS = ['Gestion', 'Control']
+const TITULOS_GRUPO = { Gestion: 'Gestión', Control: 'Control' }
 
+// Cierra un menu emergente al hacer clic fuera o al pulsar Escape
+function useEmergente() {
+  const [abierto, setAbierto] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!abierto) return
+    const fuera = (e) => ref.current && !ref.current.contains(e.target) && setAbierto(false)
+    const tecla = (e) => e.key === 'Escape' && setAbierto(false)
+    document.addEventListener('mousedown', fuera)
+    document.addEventListener('keydown', tecla)
+    return () => {
+      document.removeEventListener('mousedown', fuera)
+      document.removeEventListener('keydown', tecla)
+    }
+  }, [abierto])
+  return { abierto, setAbierto, ref }
+}
+
+function iniciales(user) {
+  return `${user.nombres?.[0] ?? ''}${user.apellidos?.[0] ?? ''}`.toUpperCase()
+}
+
+function Migas() {
+  const { pathname } = useLocation()
+  const partes = pathname.split('/').filter(Boolean)
   return (
-    <div className="app">
-      <header className="barra glass">
-        <NavLink to="/" className="marca">
-          <span className="marca-punto" />
-          Monteverde
-        </NavLink>
-        <nav className="menu">
-          <NavLink to="/" end>
-            <Icono nombre="home" /> Inicio
-          </NavLink>
-          {modulos.map((m) => (
-            <NavLink key={m.ruta} to={m.ruta}>
-              <Icono nombre={m.icono} /> {m.titulo}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="usuario">
-          <div className="usuario-datos">
-            <strong>{user.nombres}</strong>
-            <span>{user.roles.join(' · ')}</span>
-          </div>
-          <button className="btn-icono" onClick={salir} title="Cerrar sesion">
-            <Icono nombre="logout" />
+    <nav className="migas" aria-label="Ubicación">
+      <Link to="/">Inicio</Link>
+      {partes.map((p, i) => {
+        const ruta = '/' + partes.slice(0, i + 1).join('/')
+        const nombre = NOMBRES_RUTA[p] ?? (i > 0 ? 'Detalle' : p)
+        const ultima = i === partes.length - 1
+        return (
+          <span key={ruta}>
+            <span className="migas-sep">/</span>
+            {ultima ? <strong>{nombre}</strong> : <Link to={ruta}>{nombre}</Link>}
+          </span>
+        )
+      })}
+    </nav>
+  )
+}
+
+function AccionesRapidas() {
+  const { abierto, setAbierto, ref } = useEmergente()
+  const navegar = useNavigate()
+  const ir = (ruta) => {
+    setAbierto(false)
+    navegar(ruta)
+  }
+  return (
+    <div className="emergente-caja" ref={ref}>
+      <button
+        className="btn-redondo acento"
+        onClick={() => setAbierto(!abierto)}
+        aria-expanded={abierto}
+        title="Acciones rápidas"
+      >
+        <Icono nombre="plus" />
+      </button>
+      {abierto && (
+        <div className="emergente glass" role="menu">
+          <span className="emergente-titulo">Crear</span>
+          <button role="menuitem" onClick={() => ir('/beneficiarios/nuevo')}>
+            <Icono nombre="userPlus" /> Nuevo beneficiario
+          </button>
+          <button role="menuitem" onClick={() => ir('/cursos/nuevo')}>
+            <Icono nombre="book" /> Nuevo curso
+          </button>
+          <span className="emergente-titulo">Ir a</span>
+          <button role="menuitem" onClick={() => ir('/inscripciones')}>
+            <Icono nombre="inbox" /> Revisar inscripciones
+          </button>
+          <button role="menuitem" onClick={() => ir('/guia')}>
+            <Icono nombre="compass" /> Guía del sistema
           </button>
         </div>
-      </header>
-      <main className="contenido">
-        <Outlet />
-      </main>
+      )}
     </div>
   )
 }
+
+function MenuUsuario({ user, salir, compacto }) {
+  const { abierto, setAbierto, ref } = useEmergente()
+  const navegar = useNavigate()
+  return (
+    <div className="lateral-usuario emergente-caja" ref={ref}>
+      <button className="usuario-boton" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}>
+        <span className="avatar">{iniciales(user)}</span>
+        {!compacto && (
+          <span className="usuario-texto">
+            <strong>{user.nombres} {user.apellidos}</strong>
+            <span>{user.roles.join(' · ')}</span>
+          </span>
+        )}
+      </button>
+      {abierto && (
+        <div className="emergente glass arriba" role="menu">
+          <button role="menuitem" onClick={() => { setAbierto(false); navegar('/preferencias') }}>
+            <Icono nombre="settings" /> Preferencias
+          </button>
+          <button role="menuitem" onClick={() => { setAbierto(false); navegar('/guia') }}>
+            <Icono nombre="compass" /> Guía del sistema
+          </button>
+          <hr />
+          <button role="menuitem" className="peligro" onClick={salir}>
+            <Icono nombre="logout" /> Cerrar sesión
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function Layout() {
+  const { user, salir } = useAuth()
+  const { pref, cambiar, tema } = usePreferencias()
+  const { resumen } = useResumen()
+  const location = useLocation()
+  const navegar = useNavigate()
+  const [menuMovil, setMenuMovil] = useState(false)
+  const [busqueda, setBusqueda] = useState('')
+  const buscador = useRef(null)
+  const modulos = modulosDe(user.roles)
+  const compacto = pref.menuCompacto
+  const pendientes = resumen?.pendientes ?? 0
+
+  // En el celular el menu se cierra al cambiar de pagina
+  useEffect(() => setMenuMovil(false), [location.pathname])
+
+  // Ctrl + K enfoca el buscador
+  useEffect(() => {
+    const atajo = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        buscador.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', atajo)
+    return () => window.removeEventListener('keydown', atajo)
+  }, [])
+
+  function buscar(e) {
+    e.preventDefault()
+    const q = busqueda.trim()
+    navegar(q ? `/beneficiarios?q=${encodeURIComponent(q)}` : '/beneficiarios')
+    buscador.current?.blur()
+  }
+
+  const contador = (m) => (m.contador === 'pendientes' ? pendientes : 0)
+
+  return (
+    <div className={`shell${compacto ? ' compacto' : ''}${menuMovil ? ' menu-abierto' : ''}`}>
+      <div className="velo" onClick={() => setMenuMovil(false)} />
+      <aside className="lateral glass">
+        <div className="lateral-marca">
+          <Link to="/" className="marca-enlace" title="Inicio">
+            <Logo tamano={40} />
+            {!compacto && (
+              <span className="marca-texto">
+                <strong>Monteverde</strong>
+                <span>Corporación Monte Verde</span>
+              </span>
+            )}
+          </Link>
+          <button
+            className="btn-icono sin-borde solo-escritorio"
+            onClick={() => cambiar({ menuCompacto: !compacto })}
+            title={compacto ? 'Expandir menú' : 'Contraer menú'}
+          >
+            <Icono nombre="panel" />
+          </button>
+          <button className="btn-icono sin-borde solo-movil" onClick={() => setMenuMovil(false)} title="Cerrar menú">
+            <Icono nombre="close" />
+          </button>
+        </div>
+
+        <nav className="lateral-nav">
+          <NavLink to="/" end title="Inicio">
+            <Icono nombre="home" />
+            <span className="nav-texto">Inicio</span>
+          </NavLink>
+          {GRUPOS.map((g) => {
+            const items = modulos.filter((m) => m.grupo === g)
+            if (!items.length) return null
+            return (
+              <div key={g} className="grupo">
+                <span className="grupo-titulo">{TITULOS_GRUPO[g]}</span>
+                {items.map((m) => (
+                  <NavLink key={m.ruta} to={m.ruta} title={m.titulo}>
+                    <Icono nombre={m.icono} />
+                    <span className="nav-texto">{m.titulo}</span>
+                    {contador(m) > 0 && <span className="contador">{contador(m)}</span>}
+                  </NavLink>
+                ))}
+              </div>
+            )
+          })}
+          <div className="grupo">
+            <span className="grupo-titulo">Cuenta</span>
+            <NavLink to="/preferencias" title="Preferencias">
+              <Icono nombre="settings" />
+              <span className="nav-texto">Preferencias</span>
+            </NavLink>
+            <NavLink to="/guia" title="Guía del sistema">
+              <Icono nombre="compass" />
+              <span className="nav-texto">Guía del sistema</span>
+            </NavLink>
+          </div>
+        </nav>
+
+        {pendientes > 0 && !compacto && (
+          <Link to="/inscripciones?estado=revision" className="lateral-aviso">
+            <span className="lateral-aviso-titulo">Por revisar</span>
+            <strong>{pendientes}</strong>
+            <span>
+              {pendientes === 1 ? 'inscripción necesita' : 'inscripciones necesitan'} tu revisión
+            </span>
+          </Link>
+        )}
+
+        <MenuUsuario user={user} salir={salir} compacto={compacto} />
+      </aside>
+
+      <div className="principal">
+        <header className="superior">
+          <button className="btn-icono solo-movil" onClick={() => setMenuMovil(true)} title="Abrir menú">
+            <Icono nombre="menu" />
+          </button>
+          <Migas />
+          <form className="buscador" onSubmit={buscar} role="search">
+            <Icono nombre="search" />
+            <input
+              ref={buscador}
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar beneficiario por nombre o documento"
+              aria-label="Buscar beneficiario"
+            />
+            <kbd>Ctrl K</kbd>
+          </form>
+          <div className="superior-acciones">
+            <AccionesRapidas />
+            <button
+              className="btn-redondo"
+              onClick={() => cambiar({ tema: tema === 'oscuro' ? 'claro' : 'oscuro' })}
+              title={tema === 'oscuro' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+            >
+              <Icono nombre={tema === 'oscuro' ? 'sun' : 'moon'} />
+            </button>
+            <Link
+              to="/inscripciones?estado=revision"
+              className="btn-redondo"
+              title={pendientes ? `${pendientes} por revisar` : 'Sin pendientes'}
+            >
+              <Icono nombre="bell" />
+              {pendientes > 0 && <span className="punto" />}
+            </Link>
+          </div>
+        </header>
+
+        <main className="contenido">
+          <div className="pagina" key={location.pathname}>
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </div>
+  )
+}
+

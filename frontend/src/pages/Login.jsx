@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
+import { Logo } from '../components/Iconos'
 
 export default function Login() {
   const { user, entrar } = useAuth()
@@ -29,9 +30,9 @@ export default function Login() {
   return (
     <div className="login">
       <form className="glass login-tarjeta" onSubmit={enviar}>
-        <div className="marca marca-grande">
-          <span className="marca-punto" />
-          Monteverde
+        <div className="login-marca">
+          <Logo tamano={56} />
+          <strong>Monteverde</strong>
         </div>
         <p className="sub">Sistema de gestion y control de acceso</p>
 

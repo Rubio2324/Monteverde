@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import EstadoInscripcion, { ESTADOS_INSCRIPCION } from '../components/EstadoInscripcion'
+import { useResumen } from '../resumen'
 import { fechaHora } from '../util'
 
 const TAMANO = 10
@@ -10,14 +11,21 @@ const RESUMEN = [
   ['leidas', 'Leidas'],
   ['nuevas', 'Nuevas'],
   ['procesadas', 'Procesadas'],
-  ['revision', 'En revision'],
+  ['revision', 'En revisión'],
   ['error', 'Con error'],
   ['omitidas', 'Ya importadas'],
 ]
 
 export default function Inscripciones() {
   const navegar = useNavigate()
-  const [estado, setEstado] = useState('')
+  const [params] = useSearchParams()
+  const { recargar: recargarResumen } = useResumen()
+  const [estado, setEstado] = useState(params.get('estado') ?? '')
+
+  useEffect(() => {
+    setEstado(params.get('estado') ?? '')
+    setPage(1)
+  }, [params])
   const [page, setPage] = useState(1)
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
@@ -47,6 +55,7 @@ export default function Inscripciones() {
       setResultado(r)
       setPage(1)
       setRecarga((n) => n + 1)
+      recargarResumen()
     } catch (e) {
       setError(e.message)
     } finally {

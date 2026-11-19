@@ -1,7 +1,7 @@
 export const ESTADOS_INSCRIPCION = {
   pendiente: 'Pendiente',
   procesada: 'Procesada',
-  revision: 'En revision',
+  revision: 'En revisión',
   error: 'Con error',
   descartada: 'Descartada',
 }

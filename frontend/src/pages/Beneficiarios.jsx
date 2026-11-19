@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import Estado, { ETIQUETAS } from '../components/Estado'
 
@@ -7,9 +7,17 @@ const TAMANO = 10
 
 export default function Beneficiarios() {
   const navegar = useNavigate()
-  const [texto, setTexto] = useState('')
-  const [busqueda, setBusqueda] = useState('')
-  const [estado, setEstado] = useState('')
+  const [params] = useSearchParams()
+  const [texto, setTexto] = useState(params.get('q') ?? '')
+  const [busqueda, setBusqueda] = useState(params.get('q') ?? '')
+  const [estado, setEstado] = useState(params.get('estado') ?? '')
+
+  // El buscador de la barra superior y los enlaces del Inicio llegan por la URL
+  useEffect(() => {
+    setTexto(params.get('q') ?? '')
+    setEstado(params.get('estado') ?? '')
+    setPage(1)
+  }, [params])
   const [page, setPage] = useState(1)
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')

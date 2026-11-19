@@ -1,34 +1,51 @@
-// Tarjetas del tablero. Cada rol ve solo las suyas (hoy: Administrador).
+// Modulos del sistema. Cada rol ve solo los suyos (hoy: Administrador).
 export const MODULOS = [
   {
     ruta: '/beneficiarios',
     titulo: 'Beneficiarios',
     descripcion: 'Fichas, estados, historial y acudientes.',
     icono: 'users',
-    roles: ['Administrador'],
-  },
-  {
-    ruta: '/cursos',
-    titulo: 'Cursos',
-    descripcion: 'Oferta academica y matriculas.',
-    icono: 'book',
+    grupo: 'Gestion',
     roles: ['Administrador'],
   },
   {
     ruta: '/inscripciones',
     titulo: 'Inscripciones',
-    descripcion: 'Importar desde Google Forms y revisar.',
+    descripcion: 'Respuestas del formulario y su revisión.',
     icono: 'inbox',
+    grupo: 'Gestion',
+    contador: 'pendientes',
+    roles: ['Administrador'],
+  },
+  {
+    ruta: '/cursos',
+    titulo: 'Cursos',
+    descripcion: 'Oferta académica y matrículas.',
+    icono: 'book',
+    grupo: 'Gestion',
     roles: ['Administrador'],
   },
   {
     ruta: '/auditoria',
-    titulo: 'Auditoria',
+    titulo: 'Auditoría',
     descripcion: 'Trazabilidad de todas las acciones.',
     icono: 'shield',
+    grupo: 'Control',
     roles: ['Administrador'],
   },
 ]
 
 export const modulosDe = (roles) =>
   MODULOS.filter((m) => m.roles.some((r) => roles.includes(r)))
+
+// Nombres para la ruta de migas (barra superior)
+export const NOMBRES_RUTA = {
+  beneficiarios: 'Beneficiarios',
+  inscripciones: 'Inscripciones',
+  cursos: 'Cursos',
+  auditoria: 'Auditoría',
+  preferencias: 'Preferencias',
+  guia: 'Guía del sistema',
+  nuevo: 'Nuevo',
+  editar: 'Editar',
+}

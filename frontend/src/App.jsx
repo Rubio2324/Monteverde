@@ -13,6 +13,9 @@ import CursoDetalle from './pages/CursoDetalle'
 import CursoEditor from './pages/CursoEditor'
 import Inscripciones from './pages/Inscripciones'
 import InscripcionDetalle from './pages/InscripcionDetalle'
+import Preferencias from './pages/Preferencias'
+import Guia from './pages/Guia'
+import { ResumenProvider } from './resumen'
 
 function Protegida({ children }) {
   const { user, cargando } = useAuth()
@@ -28,7 +31,9 @@ export default function App() {
       <Route
         element={
           <Protegida>
-            <Layout />
+            <ResumenProvider>
+              <Layout />
+            </ResumenProvider>
           </Protegida>
         }
       >
@@ -43,7 +48,9 @@ export default function App() {
         <Route path="cursos/:id/editar" element={<CursoEditor />} />
         <Route path="inscripciones" element={<Inscripciones />} />
         <Route path="inscripciones/:id" element={<InscripcionDetalle />} />
-        <Route path="auditoria" element={<Placeholder titulo="Auditoria" />} />
+        <Route path="auditoria" element={<Placeholder titulo="Auditoría" />} />
+        <Route path="preferencias" element={<Preferencias />} />
+        <Route path="guia" element={<Guia />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
