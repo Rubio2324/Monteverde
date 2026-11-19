@@ -131,11 +131,11 @@ export function Icono({ nombre, ...props }) {
   )
 }
 
-// Logo de Monteverde: hoja sobre fondo con el color de acento
+// Logo oficial de la Corporacion Monte Verde (public/logo-monteverde.png)
 export function Logo({ tamano = 40 }) {
   return (
-    <span className="logo" style={{ width: tamano, height: tamano }} aria-hidden="true">
-      <Icono nombre="leaf" />
+    <span className="logo" style={{ width: tamano, height: tamano }}>
+      <img src="/logo-monteverde.png" alt="Corporación Monte Verde" />
     </span>
   )
 }

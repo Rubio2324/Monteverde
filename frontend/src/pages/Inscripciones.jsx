@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import EstadoInscripcion, { ESTADOS_INSCRIPCION } from '../components/EstadoInscripcion'
+import { Icono } from '../components/Iconos'
+import { Pildoras, Vacio } from '../components/UI'
 import { useResumen } from '../resumen'
 import { fechaHora } from '../util'
 
@@ -19,7 +21,7 @@ const RESUMEN = [
 export default function Inscripciones() {
   const navegar = useNavigate()
   const [params] = useSearchParams()
-  const { recargar: recargarResumen } = useResumen()
+  const { resumen, recargar: recargarResumen } = useResumen()
   const [estado, setEstado] = useState(params.get('estado') ?? '')
 
   useEffect(() => {
@@ -70,10 +72,12 @@ export default function Inscripciones() {
       <div className="cabecera">
         <div>
           <h1>Inscripciones</h1>
-          <p>{datos ? `${datos.total} respuestas del formulario` : 'Cargando…'}</p>
+          <p>
+            Las respuestas del formulario llegan solas cada minuto. Revisa aquí las que necesitan atención.
+          </p>
         </div>
-        <button className="btn" onClick={importar} disabled={importando}>
-          {importando ? 'Importando…' : 'Importar respuestas'}
+        <button className="btn btn-grande" onClick={importar} disabled={importando}>
+          <Icono nombre="refresh" /> {importando ? 'Importando…' : 'Importar ahora'}
         </button>
       </div>
 
@@ -88,20 +92,23 @@ export default function Inscripciones() {
         </section>
       )}
 
-      <div className="herramientas">
-        <select
-          value={estado}
-          onChange={(e) => {
-            setEstado(e.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="">Todos los estados</option>
-          {Object.entries(ESTADOS_INSCRIPCION).map(([valor, nombre]) => (
-            <option key={valor} value={valor}>{nombre}</option>
-          ))}
-        </select>
-      </div>
+      <Pildoras
+        etiqueta="Filtrar por estado"
+        valor={estado}
+        onCambio={(v) => {
+          setEstado(v)
+          setPage(1)
+        }}
+        opciones={[
+          { valor: '', nombre: 'Todas' },
+          ...['revision', 'error', 'procesada', 'descartada'].map((valor) => ({
+            valor,
+            nombre: ESTADOS_INSCRIPCION[valor],
+            clase: `ie-${valor}`,
+            cuenta: resumen?.inscripciones_por_estado.find((e) => e.clave === valor)?.total,
+          })),
+        ]}
+      />
 
       {error && <div className="alerta" role="alert">{error}</div>}
 
@@ -113,7 +120,7 @@ export default function Inscripciones() {
               <th>Respondida</th>
               <th>Documento</th>
               <th>Estado</th>
-              <th>Observacion</th>
+              <th>Observación</th>
             </tr>
           </thead>
           <tbody>
@@ -129,13 +136,19 @@ export default function Inscripciones() {
           </tbody>
         </table>
         {datos && datos.items.length === 0 && (
-          <div className="vacio">
-            {estado ? 'No hay inscripciones en este estado' : 'Aun no se han importado respuestas'}
-          </div>
+          estado === 'revision' || estado === 'error' ? (
+            <Vacio icono="check" titulo="Nada pendiente" texto="No hay inscripciones que necesiten tu atención." />
+          ) : (
+            <Vacio
+              icono="inbox"
+              titulo={estado ? 'No hay inscripciones en este estado' : 'Aún no han llegado respuestas'}
+              texto={estado ? undefined : 'Cuando alguien envíe el formulario aparecerá aquí en menos de un minuto.'}
+            />
+          )
         )}
 
         <div className="paginacion">
-          <span>Pagina {page} de {paginas}</span>
+          <span>Página {page} de {paginas}</span>
           <div>
             <button className="btn-suave" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</button>
             <button className="btn-suave" disabled={page >= paginas} onClick={() => setPage(page + 1)}>Siguiente</button>

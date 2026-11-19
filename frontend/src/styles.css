@@ -62,6 +62,17 @@
   --esquema: light;
   --acento-texto: #065f46;
 }
+/* Tema oscuro explicito (sirve para las miniaturas dentro del tema claro) */
+[data-tema='oscuro'] {
+  --fondo: #06120e;
+  --texto: #f1f7f4;
+  --tenue: rgba(241, 247, 244, 0.68);
+  --luz: 255 255 255;
+  --vidrio-fondo: rgba(8, 28, 22, 0.42);
+  --vidrio-borde: rgba(255, 255, 255, 0.2);
+  --sombra-vidrio: 0 24px 60px rgba(0, 0, 0, 0.4);
+  --esquema: dark;
+}
 [data-tema='claro'][data-acento='azul'] { --acento-texto: #1e40af; }
 [data-tema='claro'][data-acento='violeta'] { --acento-texto: #5b21b6; }
 [data-tema='claro'][data-acento='ambar'] { --acento-texto: #92400e; }

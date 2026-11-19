@@ -18,3 +18,17 @@ export const fechaHora = (iso) =>
         timeZone: 'America/Bogota',
       })
     : '—'
+
+// Tiempo relativo en espanol: "hace 5 minutos", "ayer"...
+export function hace(iso) {
+  if (!iso) return ''
+  const seg = (new Date(iso).getTime() - Date.now()) / 1000
+  const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' })
+  const pasos = [[60, 'second'], [3600, 'minute'], [86400, 'hour'], [604800, 'day'], [2629800, 'week']]
+  let anterior = 1
+  for (const [limite, unidad] of pasos) {
+    if (Math.abs(seg) < limite) return rtf.format(Math.round(seg / anterior), unidad)
+    anterior = limite
+  }
+  return new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
+}

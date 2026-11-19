@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { api } from '../api'
+import { Icono } from './Iconos'
+import { Avatar, Dialogo, Vacio } from './UI'
 
-const VINCULOS = ['Madre', 'Padre', 'Abuela', 'Abuelo', 'Tia', 'Tio', 'Hermana', 'Hermano', 'Tutor legal', 'Otro']
-const TIPOS = ['CC', 'CE', 'TI', 'OTRO']
+const VINCULOS = ['Madre', 'Padre', 'Abuela', 'Abuelo', 'Tía', 'Tío', 'Hermana', 'Hermano', 'Tutor legal', 'Otro']
+const TIPOS = ['CC', 'CE', 'PPT', 'PA', 'TI', 'OTRO']
 const VACIO = {
   numero_identificacion: '',
   tipo_identificacion: 'CC',
@@ -14,7 +16,7 @@ const VACIO = {
   ocupacion: '',
 }
 
-export default function Acudientes({ documento, lista, onCambio }) {
+export default function Acudientes({ documento, lista, onCambio, menor }) {
   const [abierto, setAbierto] = useState(false)
   const [f, setF] = useState(VACIO)
   const [error, setError] = useState('')
@@ -65,46 +67,81 @@ export default function Acudientes({ documento, lista, onCambio }) {
   return (
     <section className="glass seccion">
       <div className="seccion-titulo">
-        <h2>Acudientes</h2>
-        <button type="button" className="btn-suave" onClick={() => setAbierto(!abierto)}>
-          {abierto ? 'Cerrar' : '+ Vincular'}
+        <div>
+          <h2>Acudientes</h2>
+          <p className="tenue pequeno">
+            {menor ? 'Obligatorio: es menor de edad.' : 'Personas responsables o de contacto.'}
+          </p>
+        </div>
+        <button type="button" className="btn-suave" onClick={() => setAbierto(true)}>
+          <Icono nombre="userPlus" /> Vincular acudiente
         </button>
       </div>
 
-      {lista.length === 0 && <p className="tenue">Sin acudientes vinculados.</p>}
-      <ul className="lista">
-        {lista.map((a) => (
-          <li key={a.numero_identificacion}>
-            <strong>{a.nombres} {a.apellidos}</strong>
-            <span>{a.vinculo} · {a.tipo_identificacion} {a.numero_identificacion}</span>
-            <span>{[a.telefono, a.correo].filter(Boolean).join(' · ') || 'Sin contacto'}</span>
-            <div className="fila-acciones">
-              {quitar === a.numero_identificacion ? (
-                <>
-                  <span>¿Desvincular?</span>
-                  <button type="button" className="btn-suave peligro" onClick={() => desvincular(a.numero_identificacion)}>Si, quitar</button>
-                  <button type="button" className="btn-suave" onClick={() => setQuitar(null)}>No</button>
-                </>
-              ) : (
-                <button type="button" className="btn-suave" onClick={() => setQuitar(a.numero_identificacion)}>Quitar</button>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
+      {lista.length === 0 ? (
+        <Vacio
+          icono="users"
+          titulo="Sin acudientes vinculados"
+          texto={menor ? 'Un menor de edad necesita al menos un acudiente para poder ser admitido.' : 'Puedes vincular un familiar o tutor.'}
+          accion="Vincular el primero"
+          onAccion={() => setAbierto(true)}
+        />
+      ) : (
+        <ul className="tarjetas-persona">
+          {lista.map((a) => (
+            <li key={a.numero_identificacion}>
+              <div className="persona-cab">
+                <Avatar nombres={a.nombres} apellidos={a.apellidos} />
+                <div>
+                  <strong>{a.nombres} {a.apellidos}</strong>
+                  <span className="badge b-sin">{a.vinculo}</span>
+                </div>
+              </div>
+              <dl className="persona-datos">
+                <div><dt>Documento</dt><dd>{a.tipo_identificacion} {a.numero_identificacion}</dd></div>
+                <div><dt>Teléfono</dt><dd>{a.telefono || '—'}</dd></div>
+                <div><dt>Correo</dt><dd>{a.correo || '—'}</dd></div>
+              </dl>
+              <div className="fila-acciones">
+                {quitar === a.numero_identificacion ? (
+                  <>
+                    <span className="tenue pequeno">¿Desvincular?</span>
+                    <button type="button" className="btn-suave peligro" onClick={() => desvincular(a.numero_identificacion)}>Sí, quitar</button>
+                    <button type="button" className="btn-suave" onClick={() => setQuitar(null)}>No</button>
+                  </>
+                ) : (
+                  <button type="button" className="btn-suave" onClick={() => setQuitar(a.numero_identificacion)}>Quitar</button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && !abierto && <div className="alerta" role="alert">{error}</div>}
 
-      {abierto && (
-        <form className="mini-form" onSubmit={vincular}>
+      <Dialogo
+        abierto={abierto}
+        titulo="Vincular acudiente"
+        descripcion="Si el documento ya existe como acudiente (por ejemplo, de un hermano), se reutiliza."
+        onCerrar={() => { setAbierto(false); setError('') }}
+      >
+        <form className="dialogo-form" onSubmit={vincular}>
           <div className="form-rejilla">
             <label>
-              Tipo
+              Parentesco
+              <select value={f.vinculo} onChange={poner('vinculo')}>
+                {VINCULOS.map((v) => <option key={v} value={v}>{v}</option>)}
+              </select>
+            </label>
+            <label>
+              Tipo de documento
               <select value={f.tipo_identificacion} onChange={poner('tipo_identificacion')}>
                 {TIPOS.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </label>
-            <label>
-              Documento
-              <input value={f.numero_identificacion} onChange={poner('numero_identificacion')} inputMode="numeric" pattern="\d{5,15}" title="Entre 5 y 15 digitos" required />
+            <label className="campo-ancho">
+              Número de documento
+              <input value={f.numero_identificacion} onChange={poner('numero_identificacion')} inputMode="numeric" pattern="\d{5,15}" title="Entre 5 y 15 dígitos" required />
             </label>
             <label>
               Nombres
@@ -115,30 +152,25 @@ export default function Acudientes({ documento, lista, onCambio }) {
               <input value={f.apellidos} onChange={poner('apellidos')} maxLength={120} required />
             </label>
             <label>
-              Vinculo
-              <select value={f.vinculo} onChange={poner('vinculo')}>
-                {VINCULOS.map((v) => <option key={v} value={v}>{v}</option>)}
-              </select>
-            </label>
-            <label>
-              Telefono
+              Teléfono
               <input value={f.telefono} onChange={poner('telefono')} maxLength={30} />
             </label>
             <label>
               Correo
               <input type="email" value={f.correo} onChange={poner('correo')} maxLength={150} />
             </label>
-            <label>
-              Ocupacion
+            <label className="campo-ancho">
+              Ocupación
               <input value={f.ocupacion} onChange={poner('ocupacion')} maxLength={120} />
             </label>
           </div>
-          <p className="tenue pequeno">Si el documento ya existe como acudiente (por ejemplo, de un hermano), se reutiliza.</p>
-          <button className="btn" disabled={enviando}>{enviando ? 'Vinculando…' : 'Vincular acudiente'}</button>
+          {error && <div className="alerta" role="alert">{error}</div>}
+          <div className="form-pie">
+            <button type="button" className="btn-suave" onClick={() => setAbierto(false)}>Cancelar</button>
+            <button className="btn" disabled={enviando}>{enviando ? 'Vinculando…' : 'Vincular acudiente'}</button>
+          </div>
         </form>
-      )}
-
-      {error && <div className="alerta" role="alert">{error}</div>}
+      </Dialogo>
     </section>
   )
 }

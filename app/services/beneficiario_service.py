@@ -168,6 +168,9 @@ def cambiar_estado(
         and not repo.tiene_acudiente(db, documento)
     ):
         motivo = "Un menor solo se admite con un acudiente vinculado"
+    elif nuevo == E.matriculado and not repo.tiene_matriculas(db, documento):
+        # Matriculado significa que ya esta inscrito en al menos un curso
+        motivo = "Para marcarlo como matriculado primero debe estar inscrito en al menos un curso"
     if motivo:
         bitacora.registrar(
             db, "CAMBIAR_ESTADO", "rechazado", admin.numero_identificacion,

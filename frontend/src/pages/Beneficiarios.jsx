@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import Estado, { ETIQUETAS } from '../components/Estado'
+import { Icono } from '../components/Iconos'
+import { Avatar, Pildoras, Vacio } from '../components/UI'
+import { useResumen } from '../resumen'
 
 const TAMANO = 10
 
 export default function Beneficiarios() {
   const navegar = useNavigate()
   const [params] = useSearchParams()
+  const { resumen } = useResumen()
   const [texto, setTexto] = useState(params.get('q') ?? '')
   const [busqueda, setBusqueda] = useState(params.get('q') ?? '')
   const [estado, setEstado] = useState(params.get('estado') ?? '')
@@ -52,29 +56,38 @@ export default function Beneficiarios() {
       <div className="cabecera">
         <div>
           <h1>Beneficiarios</h1>
-          <p>{datos ? `${datos.total} registrados` : 'Cargando…'}</p>
+          <p>{datos ? `${datos.total} ${estado ? `en estado ${ETIQUETAS[estado]?.toLowerCase()}` : 'registrados'}${busqueda ? ` que coinciden con “${busqueda}”` : ''}` : 'Cargando…'}</p>
         </div>
+        <Link to="/beneficiarios/nuevo" className="btn btn-grande"><Icono nombre="userPlus" /> Nuevo beneficiario</Link>
       </div>
 
+      <Pildoras
+        etiqueta="Filtrar por estado"
+        valor={estado}
+        onCambio={(v) => {
+          setEstado(v)
+          setPage(1)
+        }}
+        opciones={[
+          { valor: '', nombre: 'Todos', cuenta: resumen?.beneficiarios },
+          ...Object.entries(ETIQUETAS).map(([valor, nombre]) => ({
+            valor,
+            nombre,
+            clase: `e-${valor}`,
+            cuenta: resumen?.por_estado.find((e) => e.clave === valor)?.total,
+          })),
+        ]}
+      />
+
       <div className="herramientas">
-        <input
-          placeholder="Buscar por documento, nombres o apellidos"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-        />
-        <select
-          value={estado}
-          onChange={(e) => {
-            setEstado(e.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="">Todos los estados</option>
-          {Object.entries(ETIQUETAS).map(([valor, nombre]) => (
-            <option key={valor} value={valor}>{nombre}</option>
-          ))}
-        </select>
-        <Link to="/beneficiarios/nuevo" className="btn btn-enlace">+ Nuevo beneficiario</Link>
+        <div className="campo-busqueda">
+          <Icono nombre="search" />
+          <input
+            placeholder="Buscar por documento, nombres o apellidos"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+          />
+        </div>
       </div>
 
       {error && <div className="alerta" role="alert">{error}</div>}
@@ -83,8 +96,8 @@ export default function Beneficiarios() {
         <table className="tabla">
           <thead>
             <tr>
-              <th>Documento</th>
               <th>Nombre</th>
+              <th>Documento</th>
               <th>Grado</th>
               <th>Estado</th>
             </tr>
@@ -92,18 +105,35 @@ export default function Beneficiarios() {
           <tbody>
             {datos?.items.map((b) => (
               <tr key={b.numero_identificacion} onClick={() => navegar(`/beneficiarios/${b.numero_identificacion}`)}>
+                <td className="nombre">
+                  <span className="celda-persona">
+                    <Avatar nombres={b.nombres} apellidos={b.apellidos} />
+                    {b.nombres} {b.apellidos}
+                  </span>
+                </td>
                 <td className="doc">{b.tipo_identificacion} {b.numero_identificacion}</td>
-                <td className="nombre">{b.nombres} {b.apellidos}</td>
                 <td>{b.grado || '—'}</td>
                 <td><Estado valor={b.estado} /></td>
               </tr>
             ))}
           </tbody>
         </table>
-        {datos && datos.items.length === 0 && <div className="vacio">No hay resultados</div>}
+        {datos && datos.items.length === 0 && (
+          busqueda || estado ? (
+            <Vacio icono="search" titulo="Sin resultados" texto="Prueba con otro nombre, documento o estado." />
+          ) : (
+            <Vacio
+              icono="users"
+              titulo="Aún no hay beneficiarios"
+              texto="Llegan solos desde el formulario de inscripción, o puedes registrarlos a mano."
+              accion="Registrar el primero"
+              a="/beneficiarios/nuevo"
+            />
+          )
+        )}
 
         <div className="paginacion">
-          <span>Pagina {page} de {paginas}</span>
+          <span>Página {page} de {paginas}</span>
           <div>
             <button className="btn-suave" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</button>
             <button className="btn-suave" disabled={page >= paginas} onClick={() => setPage(page + 1)}>Siguiente</button>

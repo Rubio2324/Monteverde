@@ -3,7 +3,6 @@ import { useAuth } from './auth'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
-import Placeholder from './pages/Placeholder'
 import Beneficiarios from './pages/Beneficiarios'
 import BeneficiarioFicha from './pages/BeneficiarioFicha'
 import BeneficiarioNuevo from './pages/BeneficiarioNuevo'
@@ -15,6 +14,7 @@ import Inscripciones from './pages/Inscripciones'
 import InscripcionDetalle from './pages/InscripcionDetalle'
 import Preferencias from './pages/Preferencias'
 import Guia from './pages/Guia'
+import Auditoria from './pages/Auditoria'
 import { ResumenProvider } from './resumen'
 
 function Protegida({ children }) {
@@ -48,7 +48,7 @@ export default function App() {
         <Route path="cursos/:id/editar" element={<CursoEditor />} />
         <Route path="inscripciones" element={<Inscripciones />} />
         <Route path="inscripciones/:id" element={<InscripcionDetalle />} />
-        <Route path="auditoria" element={<Placeholder titulo="Auditoría" />} />
+        <Route path="auditoria" element={<Auditoria />} />
         <Route path="preferencias" element={<Preferencias />} />
         <Route path="guia" element={<Guia />} />
       </Route>

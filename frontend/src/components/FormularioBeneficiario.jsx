@@ -1,8 +1,24 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCatalogos } from '../catalogos'
+import { Icono } from './Iconos'
 
-const TIPOS = ['TI', 'CC', 'RC', 'CE', 'OTRO']
+const TIPOS = [
+  ['TI', 'Tarjeta de identidad'],
+  ['RC', 'Registro civil'],
+  ['CC', 'Cédula de ciudadanía'],
+  ['CE', 'Cédula de extranjería'],
+  ['PPT', 'Permiso por protección temporal'],
+  ['PA', 'Pasaporte'],
+  ['OTRO', 'Otro'],
+]
+
+const PASOS = [
+  { titulo: 'Identificación', texto: 'Documento, nombre y autorización' },
+  { titulo: 'Contacto y ubicación', texto: 'Dónde vive y cómo contactarlo' },
+  { titulo: 'Formación y fe', texto: 'Colegio, grado y sacramentos' },
+  { titulo: 'Documentos y notas', texto: 'Enlaces y observaciones' },
+]
 
 const VACIO = {
   tipo_identificacion: 'TI',
@@ -71,13 +87,39 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
   const cat = useCatalogos()
   const editar = modo === 'editar'
   const [f, setF] = useState(inicial ? desdeFicha(inicial) : VACIO)
+  const [paso, setPaso] = useState(0)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const pasos = useRef([])
+  const ultimo = paso === PASOS.length - 1
 
   const poner = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
+  // Revisa los campos de un paso; si algo falla lo muestra y devuelve false
+  function valido(i) {
+    const caja = pasos.current[i]
+    if (!caja) return true
+    const campos = [...caja.querySelectorAll('input, select, textarea')]
+    const malo = campos.find((c) => !c.checkValidity())
+    if (!malo) return true
+    setPaso(i)
+    setTimeout(() => malo.reportValidity(), 50)
+    return false
+  }
+
+  function ir(destino) {
+    // Al crear no se avanza con datos invalidos; al editar se puede saltar libremente
+    if (!editar && destino > paso) {
+      for (let i = paso; i < destino; i++) if (!valido(i)) return
+    }
+    setError('')
+    setPaso(destino)
+  }
+
   async function enviar(e) {
     e.preventDefault()
+    if (!editar && !ultimo) return ir(paso + 1)
+    for (let i = 0; i < PASOS.length; i++) if (!valido(i)) return
     setError('')
     setEnviando(true)
     try {
@@ -92,151 +134,198 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
   const sino = (k) => (
     <select value={f[k]} onChange={poner(k)}>
       <option value="">Sin dato</option>
-      <option value="true">Si</option>
+      <option value="true">Sí</option>
       <option value="false">No</option>
     </select>
   )
 
+  const Paso = ({ i, children }) => (
+    <fieldset className="paso-form" hidden={paso !== i} ref={(el) => (pasos.current[i] = el)}>
+      <legend>
+        <span className="tenue pequeno">Paso {i + 1} de {PASOS.length}</span>
+        {PASOS[i].titulo}
+      </legend>
+      {children}
+    </fieldset>
+  )
+
   return (
-    <form className="glass form-panel" onSubmit={enviar}>
-      <h2>Identificacion</h2>
-      <div className="form-rejilla">
-        <label>
-          Tipo de documento
-          <select value={f.tipo_identificacion} onChange={poner('tipo_identificacion')}>
-            {TIPOS.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </label>
-        <label>
-          Numero de documento
-          <input
-            value={f.numero_identificacion}
-            onChange={poner('numero_identificacion')}
-            inputMode="numeric"
-            pattern="\d{5,15}"
-            title="Entre 5 y 15 digitos"
-            disabled={editar}
-            required
-          />
-        </label>
-        <label>
-          Nombres
-          <input value={f.nombres} onChange={poner('nombres')} maxLength={120} required />
-        </label>
-        <label>
-          Apellidos
-          <input value={f.apellidos} onChange={poner('apellidos')} maxLength={120} required />
-        </label>
-        <label>
-          Fecha de nacimiento
-          <input type="date" value={f.fecha_nacimiento} onChange={poner('fecha_nacimiento')} required />
-        </label>
-        <label className="check campo-ancho">
-          <input
-            type="checkbox"
-            checked={f.autoriza_tratamiento_datos}
-            onChange={(e) => setF({ ...f, autoriza_tratamiento_datos: e.target.checked })}
-          />
-          El titular o su representante legal autoriza el tratamiento de datos personales (Ley 1581 de 2012)
-        </label>
-      </div>
+    <div className="asistente">
+      <ol className="asistente-pasos glass">
+        {PASOS.map((p, i) => (
+          <li key={p.titulo} className={i === paso ? 'actual' : i < paso ? 'hecho' : ''}>
+            <button type="button" onClick={() => ir(i)}>
+              <span className="paso-num">{i < paso && !editar ? <Icono nombre="check" /> : i + 1}</span>
+              <span className="paso-texto">
+                <strong>{p.titulo}</strong>
+                <span>{p.texto}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
 
-      <h2>Contacto y ubicacion</h2>
-      <div className="form-rejilla">
-        <label>
-          Telefono
-          <input value={f.telefono} onChange={poner('telefono')} maxLength={30} />
-        </label>
-        <label>
-          Correo
-          <input type="email" value={f.correo} onChange={poner('correo')} maxLength={150} />
-        </label>
-        <label>
-          Direccion
-          <input value={f.direccion} onChange={poner('direccion')} maxLength={200} />
-        </label>
-        <label>
-          Barrio
-          <select value={f.id_barrio} onChange={poner('id_barrio')}>
-            <option value="">Sin dato</option>
-            {cat?.barrios.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.nombre}{b.localidad ? ` · ${b.localidad.replaceAll('_', ' ')}` : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Estrato
-          <input type="number" min="0" max="6" value={f.estrato_socioeconomico} onChange={poner('estrato_socioeconomico')} />
-        </label>
-        <label>
-          EPS
-          <select value={f.id_eps} onChange={poner('id_eps')}>
-            <option value="">Sin dato</option>
-            {cat?.eps.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
-          </select>
-        </label>
-      </div>
+      <form className="glass form-panel" onSubmit={enviar} noValidate>
+        {Paso({ i: 0, children: (
+          <div className="form-rejilla">
+            <label>
+              Tipo de documento
+              <select value={f.tipo_identificacion} onChange={poner('tipo_identificacion')}>
+                {TIPOS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+              </select>
+            </label>
+            <label>
+              Número de documento
+              <input
+                value={f.numero_identificacion}
+                onChange={poner('numero_identificacion')}
+                inputMode="numeric"
+                pattern="\d{5,15}"
+                title="Entre 5 y 15 dígitos, sin puntos ni espacios"
+                disabled={editar}
+                required
+              />
+            </label>
+            <label>
+              Nombres
+              <input value={f.nombres} onChange={poner('nombres')} maxLength={120} required />
+            </label>
+            <label>
+              Apellidos
+              <input value={f.apellidos} onChange={poner('apellidos')} maxLength={120} required />
+            </label>
+            <label>
+              Fecha de nacimiento
+              <input type="date" value={f.fecha_nacimiento} onChange={poner('fecha_nacimiento')} required />
+            </label>
+            <label className="check campo-ancho tarjeta-check">
+              <input
+                type="checkbox"
+                checked={f.autoriza_tratamiento_datos}
+                onChange={(e) => setF({ ...f, autoriza_tratamiento_datos: e.target.checked })}
+              />
+              <span>
+                <strong>Autorización de tratamiento de datos</strong>
+                El titular o su representante legal autoriza el tratamiento de sus datos personales (Ley 1581 de 2012).
+              </span>
+            </label>
+          </div>
+        ) })}
 
-      <h2>Formacion y fe</h2>
-      <div className="form-rejilla">
-        <label>
-          Institucion
-          <select value={f.id_institucion} onChange={poner('id_institucion')}>
-            <option value="">Sin dato</option>
-            {cat?.instituciones.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
-          </select>
-        </label>
-        <label>
-          Grado
-          <input value={f.grado} onChange={poner('grado')} maxLength={30} />
-        </label>
-        <label>
-          Subgrupo
-          <input value={f.subgrupo} onChange={poner('subgrupo')} maxLength={30} />
-        </label>
-        <label>
-          Religion
-          <select value={f.id_religion} onChange={poner('id_religion')}>
-            <option value="">Sin dato</option>
-            {cat?.religiones.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
-          </select>
-        </label>
-        <label>
-          Bautizado
-          {sino('bautizado')}
-        </label>
-        <label>
-          Primera comunion
-          {sino('primera_comunion')}
-        </label>
-      </div>
+        {Paso({ i: 1, children: (
+          <div className="form-rejilla">
+            <label>
+              Teléfono
+              <input value={f.telefono} onChange={poner('telefono')} maxLength={30} inputMode="tel" />
+            </label>
+            <label>
+              Correo
+              <input type="email" value={f.correo} onChange={poner('correo')} maxLength={150} />
+            </label>
+            <label className="campo-ancho">
+              Dirección
+              <input value={f.direccion} onChange={poner('direccion')} maxLength={200} />
+            </label>
+            <label>
+              Barrio
+              <select value={f.id_barrio} onChange={poner('id_barrio')}>
+                <option value="">Sin dato</option>
+                {cat?.barrios.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.nombre}{b.localidad ? ` · ${b.localidad.replaceAll('_', ' ')}` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Estrato
+              <select value={f.estrato_socioeconomico} onChange={poner('estrato_socioeconomico')}>
+                <option value="">Sin dato</option>
+                {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+            <label>
+              EPS
+              <select value={f.id_eps} onChange={poner('id_eps')}>
+                <option value="">Sin dato</option>
+                {cat?.eps.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+              </select>
+            </label>
+          </div>
+        ) })}
 
-      <h2>Enlaces y observaciones</h2>
-      <div className="form-rejilla">
-        <label>
-          Foto (enlace de Google Drive)
-          <input type="url" value={f.foto_url} onChange={poner('foto_url')} maxLength={500} />
-        </label>
-        <label>
-          Boletin (enlace de Google Drive)
-          <input type="url" value={f.boletin_url} onChange={poner('boletin_url')} maxLength={500} />
-        </label>
-        <label className="campo-ancho">
-          Observaciones
-          <textarea rows="3" value={f.observaciones} onChange={poner('observaciones')} />
-        </label>
-      </div>
+        {Paso({ i: 2, children: (
+          <div className="form-rejilla">
+            <label>
+              Institución
+              <select value={f.id_institucion} onChange={poner('id_institucion')}>
+                <option value="">Sin dato</option>
+                {cat?.instituciones.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+              </select>
+            </label>
+            <label>
+              Grado
+              <input value={f.grado} onChange={poner('grado')} maxLength={30} />
+            </label>
+            <label>
+              Subgrupo
+              <input value={f.subgrupo} onChange={poner('subgrupo')} maxLength={30} />
+            </label>
+            <label>
+              Religión <span className="opcional">dato sensible · opcional</span>
+              <select value={f.id_religion} onChange={poner('id_religion')}>
+                <option value="">Sin dato</option>
+                {cat?.religiones.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+              </select>
+            </label>
+            <label>
+              Bautizado
+              {sino('bautizado')}
+            </label>
+            <label>
+              Primera comunión
+              {sino('primera_comunion')}
+            </label>
+          </div>
+        ) })}
 
-      {error && <div className="alerta" role="alert">{error}</div>}
+        {Paso({ i: 3, children: (
+          <div className="form-rejilla">
+            <label>
+              Foto (enlace de Google Drive)
+              <input type="url" value={f.foto_url} onChange={poner('foto_url')} maxLength={500} placeholder="https://drive.google.com/…" />
+            </label>
+            <label>
+              Boletín (enlace de Google Drive)
+              <input type="url" value={f.boletin_url} onChange={poner('boletin_url')} maxLength={500} placeholder="https://drive.google.com/…" />
+            </label>
+            <label className="campo-ancho">
+              Observaciones
+              <textarea rows="4" value={f.observaciones} onChange={poner('observaciones')} />
+            </label>
+          </div>
+        ) })}
 
-      <div className="form-pie">
-        <Link to={cancelarA} className="btn-suave">Cancelar</Link>
-        <button className="btn" disabled={enviando}>
-          {enviando ? 'Guardando…' : editar ? 'Guardar cambios' : 'Registrar beneficiario'}
-        </button>
-      </div>
-    </form>
+        {error && <div className="alerta" role="alert">{error}</div>}
+
+        <div className="form-pie">
+          <Link to={cancelarA} className="btn-suave">Cancelar</Link>
+          <span className="espaciador" />
+          {paso > 0 && (
+            <button type="button" className="btn-suave" onClick={() => ir(paso - 1)}>Anterior</button>
+          )}
+          {!ultimo && (
+            <button type="button" className={editar ? 'btn-suave' : 'btn'} onClick={() => ir(paso + 1)}>
+              Siguiente <Icono nombre="arrow" />
+            </button>
+          )}
+          {(editar || ultimo) && (
+            <button className="btn" disabled={enviando}>
+              {enviando ? 'Guardando…' : editar ? 'Guardar cambios' : 'Registrar beneficiario'}
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
   )
 }

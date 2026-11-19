@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.models.enums import EstadoPersona, EstadoProceso
 
 CORREO = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
-TIPOS = r"^(TI|CC|RC|CE|OTRO)$"
+TIPOS = r"^(TI|CC|RC|CE|PPT|PA|OTRO)$"
 
 
 class DatosPersona(BaseModel):

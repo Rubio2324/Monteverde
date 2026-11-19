@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useCatalogos } from '../catalogos'
+import { Icono } from '../components/Iconos'
+import { Vacio } from '../components/UI'
 import { horario } from '../util'
 
 const TAMANO = 10
@@ -34,9 +36,9 @@ export default function Cursos() {
       <div className="cabecera">
         <div>
           <h1>Cursos</h1>
-          <p>{datos ? `${datos.total} cursos` : 'Cargando…'}</p>
+          <p>{datos ? `${datos.total} cursos. Abre uno para ver sus inscritos y matricular.` : 'Cargando…'}</p>
         </div>
-        <Link to="/cursos/nuevo" className="btn btn-enlace">+ Nuevo curso</Link>
+        <Link to="/cursos/nuevo" className="btn btn-grande"><Icono nombre="plus" /> Nuevo curso</Link>
       </div>
 
       <div className="herramientas">
@@ -74,15 +76,17 @@ export default function Cursos() {
                 <td>{c.programa}</td>
                 <td>{c.profesor}</td>
                 <td>{horario(c)}</td>
-                <td>{c.matriculados}</td>
+                <td><span className="badge b-sin">{c.matriculados}</span></td>
               </tr>
             ))}
           </tbody>
         </table>
-        {datos && datos.items.length === 0 && <div className="vacio">No hay cursos todavia</div>}
+        {datos && datos.items.length === 0 && (
+          <Vacio icono="book" titulo="No hay cursos todavía" texto="Crea el primer curso de la oferta académica." accion="Crear curso" a="/cursos/nuevo" />
+        )}
 
         <div className="paginacion">
-          <span>Pagina {page} de {paginas}</span>
+          <span>Página {page} de {paginas}</span>
           <div>
             <button className="btn-suave" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</button>
             <button className="btn-suave" disabled={page >= paginas} onClick={() => setPage(page + 1)}>Siguiente</button>

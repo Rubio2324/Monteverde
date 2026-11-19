@@ -1,7 +1,7 @@
 """Consultas agregadas para el tablero de inicio (solo conteos y listas cortas)."""
 from datetime import date
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -14,6 +14,7 @@ from app.models import (
     ProgramaPersona,
     Usuario,
 )
+from app.models.enums import EstadoProceso
 from app.repositories.persona_repository import _estado_vigente
 
 ZONA = "America/Bogota"
@@ -28,6 +29,16 @@ def por_estado(db: Session) -> dict[str, int]:
     sub = select(estado).select_from(Persona).subquery()
     filas = db.execute(select(sub.c.estado, func.count()).group_by(sub.c.estado)).all()
     return {(e.value if e is not None else "sin_estado"): n for e, n in filas}
+
+
+def matriculados_sin_curso(db: Session) -> int:
+    """Beneficiarios en estado matriculado que no tienen ninguna matricula (dato incoherente)."""
+    estado = _estado_vigente().label("estado")
+    sin_curso = ~exists().where(CursoPersona.numero_identificacion_persona == Persona.numero_identificacion)
+    sub = select(estado).select_from(Persona).where(sin_curso).subquery()
+    return db.scalar(
+        select(func.count()).select_from(sub).where(sub.c.estado == EstadoProceso.matriculado)
+    ) or 0
 
 
 def menores(db: Session, hoy: date) -> int:

@@ -2,17 +2,23 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import Estado from '../components/Estado'
+import { Icono } from '../components/Iconos'
+import { Avatar, Dialogo, Vacio } from '../components/UI'
+import { useResumen } from '../resumen'
 import { fecha, horario } from '../util'
 
 export default function CursoDetalle() {
   const { id } = useParams()
+  const { recargar: recargarResumen } = useResumen()
   const [curso, setCurso] = useState(null)
   const [matriculas, setMatriculas] = useState([])
   const [error, setError] = useState('')
+  const [abierto, setAbierto] = useState(false)
   const [q, setQ] = useState('')
   const [resultados, setResultados] = useState([])
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(null)
+  const [filtro, setFiltro] = useState('')
 
   const cargar = useCallback(async () => {
     try {
@@ -41,7 +47,7 @@ export default function CursoDetalle() {
       api(`/beneficiarios?q=${encodeURIComponent(texto)}&size=6`)
         .then((d) => vigente && setResultados(d.items))
         .catch((e) => vigente && setMensaje(e.message))
-    }, 450)
+    }, 400)
     return () => {
       vigente = false
       clearTimeout(t)
@@ -59,6 +65,7 @@ export default function CursoDetalle() {
         body: { numero_identificacion_persona: documento },
       })
       await cargar()
+      recargarResumen()
     } catch (err) {
       setMensaje(err.message)
     } finally {
@@ -70,97 +77,142 @@ export default function CursoDetalle() {
     return (
       <>
         <Link to="/cursos" className="volver">← Cursos</Link>
-        {error ? <div className="alerta" role="alert">{error}</div> : <p className="tenue">Cargando…</p>}
+        {error ? <div className="alerta" role="alert">{error}</div> : <div className="glass esqueleto" style={{ height: 180 }} />}
       </>
     )
   }
+
+  const visibles = matriculas.filter((m) =>
+    `${m.nombres} ${m.apellidos} ${m.numero_identificacion_persona}`.toLowerCase().includes(filtro.trim().toLowerCase()),
+  )
 
   return (
     <>
       <Link to="/cursos" className="volver">← Cursos</Link>
 
-      <section className="glass encabezado-ficha">
-        <div>
-          <h1>{curso.nombre}</h1>
-          <p className="tenue">{curso.programa} · {curso.profesor}</p>
+      <section className="glass ficha-heroe aparecer">
+        <div className="heroe-identidad">
+          <span className="heroe-icono"><Icono nombre="book" /></span>
+          <div>
+            <div className="heroe-titulo">
+              <h1>{curso.nombre}</h1>
+              {curso.es_calificable && <span className="badge b-egresado">Calificable</span>}
+            </div>
+            <p className="tenue">{curso.programa} · Profesor: {curso.profesor}</p>
+          </div>
         </div>
         <div className="acciones">
-          <span className="badge b-admitido">{curso.matriculados} matriculados</span>
-          <Link to={`/cursos/${id}/editar`} className="btn-suave">Editar</Link>
+          <Link to={`/cursos/${id}/editar`} className="btn-suave"><Icono nombre="settings" /> Editar curso</Link>
+          <button className="btn" onClick={() => { setMensaje(''); setAbierto(true) }}>
+            <Icono nombre="userPlus" /> Matricular
+          </button>
         </div>
+        <ul className="heroe-datos">
+          <li><span>Inscritos</span><strong>{curso.matriculados}</strong></li>
+          <li><span>Horario</span><strong>{horario(curso)}</strong></li>
+          <li><span>Inicio</span><strong>{fecha(curso.fecha_inicio)}</strong></li>
+          <li><span>Fin</span><strong>{fecha(curso.fecha_fin)}</strong></li>
+        </ul>
       </section>
-
-      <div className="ficha-rejilla">
-        <section className="glass seccion">
-          <h2>Datos del curso</h2>
-          <div className="datos">
-            <div className="dato"><span>Horario</span><strong>{horario(curso)}</strong></div>
-            <div className="dato"><span>Calificable</span><strong>{curso.es_calificable ? 'Si' : 'No'}</strong></div>
-            <div className="dato"><span>Inicio</span><strong>{fecha(curso.fecha_inicio)}</strong></div>
-            <div className="dato"><span>Fin</span><strong>{fecha(curso.fecha_fin)}</strong></div>
-          </div>
-        </section>
-
-        <section className="glass seccion">
-          <h2>Matricular beneficiario</h2>
-          <input
-            placeholder="Busca por documento o nombre (minimo 2 letras)"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-          <p className="tenue pequeno">Solo se matriculan beneficiarios admitidos o matriculados.</p>
-          <ul className="lista">
-            {resultados.map((b) => (
-              <li key={b.numero_identificacion}>
-                <strong>{b.nombres} {b.apellidos}</strong>
-                <span>{b.tipo_identificacion} {b.numero_identificacion}</span>
-                <div className="fila-acciones">
-                  <Estado valor={b.estado} />
-                  <button
-                    type="button"
-                    className="btn-suave"
-                    disabled={inscritos.has(b.numero_identificacion) || enviando === b.numero_identificacion}
-                    onClick={() => matricular(b.numero_identificacion)}
-                  >
-                    {inscritos.has(b.numero_identificacion) ? 'Ya matriculado' : 'Matricular'}
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-          {mensaje && <div className="alerta" role="alert">{mensaje}</div>}
-        </section>
-      </div>
 
       <section className="glass tabla-caja bloque">
-        <table className="tabla">
-          <thead>
-            <tr>
-              <th>Beneficiario</th>
-              <th>Documento</th>
-              <th>Asistencias</th>
-              <th>Aprobo</th>
-              <th>Nota</th>
-            </tr>
-          </thead>
-          <tbody>
-            {matriculas.map((m) => (
-              <tr key={m.id_matricula}>
-                <td className="nombre">
-                  <Link to={`/beneficiarios/${m.numero_identificacion_persona}`} className="enlace">
-                    {m.nombres} {m.apellidos}
-                  </Link>
-                </td>
-                <td className="doc">{m.numero_identificacion_persona}</td>
-                <td>{m.numero_asistencias}</td>
-                <td>{m.aprobo === null ? '—' : m.aprobo ? 'Si' : 'No'}</td>
-                <td>{m.nota_definitiva ?? '—'}</td>
+        <div className="tabla-cab">
+          <div>
+            <h2>Inscritos</h2>
+            <p className="tenue pequeno">Beneficiarios matriculados en este curso</p>
+          </div>
+          {matriculas.length > 0 && (
+            <div className="campo-busqueda pequeno-campo">
+              <Icono nombre="search" />
+              <input placeholder="Filtrar inscritos" value={filtro} onChange={(e) => setFiltro(e.target.value)} />
+            </div>
+          )}
+        </div>
+        {matriculas.length === 0 ? (
+          <Vacio
+            icono="users"
+            titulo="Aún no hay inscritos"
+            texto="Solo se pueden matricular beneficiarios en estado Admitido o Matriculado."
+            accion="Matricular el primero"
+            onAccion={() => setAbierto(true)}
+          />
+        ) : (
+          <table className="tabla">
+            <thead>
+              <tr>
+                <th>Beneficiario</th>
+                <th>Documento</th>
+                <th>Asistencias</th>
+                <th>Resultado</th>
+                <th>Nota</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {matriculas.length === 0 && <div className="vacio">Aun no hay matriculados</div>}
+            </thead>
+            <tbody>
+              {visibles.map((m) => (
+                <tr key={m.id_matricula}>
+                  <td className="nombre">
+                    <Link to={`/beneficiarios/${m.numero_identificacion_persona}`} className="celda-persona enlace-limpio">
+                      <Avatar nombres={m.nombres} apellidos={m.apellidos} />
+                      {m.nombres} {m.apellidos}
+                    </Link>
+                  </td>
+                  <td className="doc">{m.numero_identificacion_persona}</td>
+                  <td>{m.numero_asistencias}</td>
+                  <td>
+                    <span className={`badge ${m.aprobo === null ? 'b-sin' : m.aprobo ? 'b-matriculado' : 'b-no_admitido'}`}>
+                      {m.aprobo === null ? 'En curso' : m.aprobo ? 'Aprobó' : 'No aprobó'}
+                    </span>
+                  </td>
+                  <td>{m.nota_definitiva ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
+
+      <Dialogo
+        abierto={abierto}
+        titulo="Matricular beneficiario"
+        descripcion="Busca por nombre o documento. Solo se matriculan beneficiarios admitidos o matriculados."
+        onCerrar={() => { setAbierto(false); setQ('') }}
+      >
+        <div className="dialogo-form">
+          <div className="campo-busqueda">
+            <Icono nombre="search" />
+            <input placeholder="Escribe al menos 2 letras o números" value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+          {q.trim().length >= 2 && resultados.length === 0 && <p className="tenue pequeno">Sin coincidencias.</p>}
+          <ul className="filas">
+            {resultados.map((b) => {
+              const ya = inscritos.has(b.numero_identificacion)
+              const puede = ['admitido', 'matriculado'].includes(b.estado)
+              return (
+                <li key={b.numero_identificacion}>
+                  <div className="fila-estatica">
+                    <Avatar nombres={b.nombres} apellidos={b.apellidos} />
+                    <span className="fila-texto">
+                      <strong>{b.nombres} {b.apellidos}</strong>
+                      <span>{b.tipo_identificacion} {b.numero_identificacion}</span>
+                    </span>
+                    <Estado valor={b.estado} />
+                    <button
+                      type="button"
+                      className={ya ? 'btn-suave' : 'btn'}
+                      disabled={ya || !puede || enviando === b.numero_identificacion}
+                      onClick={() => matricular(b.numero_identificacion)}
+                      title={!puede ? 'Debe estar Admitido o Matriculado' : undefined}
+                    >
+                      {ya ? 'Inscrito' : enviando === b.numero_identificacion ? '…' : 'Matricular'}
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          {mensaje && <div className="alerta" role="alert">{mensaje}</div>}
+        </div>
+      </Dialogo>
     </>
   )
 }

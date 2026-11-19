@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     AcudientePersona,
+    CursoPersona,
     EstadoPersonaHistorial,
     Persona,
     ProgramaPersona,
@@ -129,6 +130,14 @@ def agregar_estado(
         )
     )
     db.flush()
+
+
+def tiene_matriculas(db: Session, documento: str) -> bool:
+    return bool(
+        db.scalar(
+            select(exists().where(CursoPersona.numero_identificacion_persona == documento))
+        )
+    )
 
 
 def tiene_acudiente(db: Session, documento: str) -> bool:

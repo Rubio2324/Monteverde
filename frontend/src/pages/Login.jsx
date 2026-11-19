@@ -31,10 +31,12 @@ export default function Login() {
     <div className="login">
       <form className="glass login-tarjeta" onSubmit={enviar}>
         <div className="login-marca">
-          <Logo tamano={56} />
-          <strong>Monteverde</strong>
+          <Logo tamano={96} />
+          <span className="login-corporacion">Corporación</span>
+          <strong>Monte Verde</strong>
+          <span className="login-lema">Centro cultural y deportivo</span>
         </div>
-        <p className="sub">Sistema de gestion y control de acceso</p>
+        <p className="sub">Sistema de gestión y control de acceso</p>
 
         <label>
           Documento

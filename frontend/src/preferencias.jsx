@@ -6,6 +6,7 @@ export const PREDETERMINADAS = {
   tema: 'oscuro', // oscuro | claro | sistema
   acento: 'verde', // verde | azul | violeta | ambar | coral
   vidrio: 'medio', // suave | medio | intenso
+  fondo: 'paisaje', // paisaje | aurora | liso
   densidad: 'comoda', // comoda | compacta
   menuCompacto: false,
   reducirMovimiento: false,
@@ -47,6 +48,7 @@ export function PreferenciasProvider({ children }) {
       raiz.dataset.tema = temaEfectivo(pref.tema)
       raiz.dataset.acento = pref.acento
       raiz.dataset.vidrio = pref.vidrio
+      raiz.dataset.fondo = pref.fondo
       raiz.dataset.densidad = pref.densidad
       raiz.dataset.movimiento = pref.reducirMovimiento ? 'reducido' : 'normal'
       raiz.dataset.texto = pref.textoGrande ? 'grande' : 'normal'

@@ -39,6 +39,7 @@ def resumen(db: Session) -> dict:
             {"clave": e, "total": inscripciones.get(e, 0)} for e in ESTADOS_INSCRIPCION
         ],
         "pendientes": inscripciones.get("revision", 0) + inscripciones.get("error", 0),
+        "matriculados_sin_curso": repo.matriculados_sin_curso(db),
         "ultimas_inscripciones": [
             {
                 "id": i.id,

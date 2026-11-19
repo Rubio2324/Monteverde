@@ -5,6 +5,7 @@ import { NOMBRES_RUTA, modulosDe } from '../modulos'
 import { usePreferencias } from '../preferencias'
 import { useResumen } from '../resumen'
 import { Icono, Logo } from './Iconos'
+import Notificaciones from './Notificaciones'
 
 const GRUPOS = ['Gestion', 'Control']
 const TITULOS_GRUPO = { Gestion: 'Gestión', Control: 'Control' }
@@ -169,8 +170,8 @@ export default function Layout() {
             <Logo tamano={40} />
             {!compacto && (
               <span className="marca-texto">
-                <strong>Monteverde</strong>
-                <span>Corporación Monte Verde</span>
+                <strong>Monte Verde</strong>
+                <span>Centro cultural y deportivo</span>
               </span>
             )}
           </Link>
@@ -259,14 +260,7 @@ export default function Layout() {
             >
               <Icono nombre={tema === 'oscuro' ? 'sun' : 'moon'} />
             </button>
-            <Link
-              to="/inscripciones?estado=revision"
-              className="btn-redondo"
-              title={pendientes ? `${pendientes} por revisar` : 'Sin pendientes'}
-            >
-              <Icono nombre="bell" />
-              {pendientes > 0 && <span className="punto" />}
-            </Link>
+            <Notificaciones />
           </div>
         </header>
 

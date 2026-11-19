@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { nombreDe, useCatalogos } from '../catalogos'
 import Acudientes from '../components/Acudientes'
 import CursosDeBeneficiario from '../components/CursosDeBeneficiario'
 import Estado, { ETIQUETAS } from '../components/Estado'
+import { Icono } from '../components/Iconos'
+import { Aviso, Avatar, Dialogo, Pestanas } from '../components/UI'
+import { useResumen } from '../resumen'
 
 // Mismas transiciones que valida el backend
 const TRANSICIONES = {
@@ -16,12 +19,21 @@ const TRANSICIONES = {
   retirado: ['admitido'],
 }
 
+const DESCRIPCION_ESTADO = {
+  aspirante: 'Vuelve a quedar en evaluación.',
+  admitido: 'Cumple los requisitos y puede matricularse en cursos.',
+  no_admitido: 'No continúa en el proceso por ahora.',
+  matriculado: 'Ya está inscrito y asistiendo a cursos.',
+  egresado: 'Terminó el programa.',
+  retirado: 'Sale del programa; más adelante puede readmitirse.',
+}
+
 const fecha = (iso) => (iso ? iso.split('-').reverse().join('/') : '—')
-const sn = (v) => (v === null || v === undefined ? '—' : v ? 'Si' : 'No')
+const sn = (v) => (v === null || v === undefined ? null : v ? 'Sí' : 'No')
 
 function edad(iso) {
   if (!iso) return null
-  const n = new Date(iso)
+  const n = new Date(iso + 'T00:00:00')
   const hoy = new Date()
   let e = hoy.getFullYear() - n.getFullYear()
   if (hoy.getMonth() < n.getMonth() || (hoy.getMonth() === n.getMonth() && hoy.getDate() < n.getDate())) e -= 1
@@ -33,33 +45,90 @@ function Dato({ etiqueta, valor, ancho }) {
   return (
     <div className={ancho ? 'dato ancho' : 'dato'}>
       <span>{etiqueta}</span>
-      <strong>{vacio ? '—' : valor}</strong>
+      <strong className={vacio ? 'tenue' : ''}>{vacio ? 'Sin dato' : valor}</strong>
     </div>
   )
 }
 
+// Que deberia hacer el administrador con este beneficiario
+function SiguientePaso({ ficha, acudientes, cursos, menor, onCambiarEstado, irA }) {
+  if (!ficha.autoriza_tratamiento_datos) {
+    return (
+      <Aviso tono="error" icono="alert" titulo="Sin autorización de tratamiento de datos">
+        Según la Ley 1581 de 2012 se necesita la autorización del titular o de su representante. Regístrala editando la ficha.
+      </Aviso>
+    )
+  }
+  const estado = ficha.estado || 'aspirante'
+  if (estado === 'matriculado' && cursos.length === 0) {
+    return (
+      <Aviso
+        tono="alerta" icono="alert" titulo="Está como Matriculado, pero no tiene cursos"
+        accion={<Link to="/cursos" className="btn-suave">Matricular en un curso</Link>}
+      >
+        Matricúlalo en el curso que le corresponde para que su estado sea coherente.
+      </Aviso>
+    )
+  }
+  if (estado === 'aspirante' && menor && acudientes.length === 0) {
+    return (
+      <Aviso
+        tono="alerta" icono="alert" titulo="Falta un acudiente"
+        accion={<button className="btn-suave" onClick={() => irA('acudientes')}>Vincular acudiente</button>}
+      >
+        Es menor de edad: vincula un acudiente antes de decidir su admisión.
+      </Aviso>
+    )
+  }
+  if (estado === 'aspirante') {
+    return (
+      <Aviso tono="info" icono="sparkle" titulo="Siguiente paso: decidir la admisión"
+        accion={<button className="btn" onClick={onCambiarEstado}>Decidir admisión</button>}>
+        Revisa sus datos y acudientes, y márcalo como Admitido o No admitido.
+      </Aviso>
+    )
+  }
+  if (estado === 'admitido' && cursos.length === 0) {
+    return (
+      <Aviso tono="info" icono="book" titulo="Siguiente paso: matricular en un curso"
+        accion={<Link to="/cursos" className="btn">Ver cursos</Link>}>
+        Ya fue admitido. Abre el curso que le corresponde y matricúlalo.
+      </Aviso>
+    )
+  }
+  return null
+}
+
 export default function BeneficiarioFicha() {
   const { documento } = useParams()
+  const [params, setParams] = useSearchParams()
   const cat = useCatalogos()
+  const { recargar: recargarResumen } = useResumen()
   const [ficha, setFicha] = useState(null)
   const [historial, setHistorial] = useState([])
   const [acudientes, setAcudientes] = useState([])
+  const [cursos, setCursos] = useState([])
   const [error, setError] = useState('')
+  const [dialogo, setDialogo] = useState(false)
   const [nuevo, setNuevo] = useState('')
   const [obs, setObs] = useState('')
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const pestana = params.get('ver') || 'resumen'
+  const irA = (id) => setParams(id === 'resumen' ? {} : { ver: id }, { replace: true })
 
   const cargar = useCallback(async () => {
     try {
-      const [f, h, a] = await Promise.all([
+      const [f, h, a, c] = await Promise.all([
         api(`/beneficiarios/${documento}`),
         api(`/beneficiarios/${documento}/historial`),
         api(`/beneficiarios/${documento}/acudientes`),
+        api(`/beneficiarios/${documento}/cursos`),
       ])
       setFicha(f)
       setHistorial(h)
       setAcudientes(a)
+      setCursos(c)
       setError('')
     } catch (e) {
       setError(e.message)
@@ -70,6 +139,13 @@ export default function BeneficiarioFicha() {
     cargar()
   }, [cargar])
 
+  function abrirCambio() {
+    setNuevo('')
+    setObs('')
+    setMensaje('')
+    setDialogo(true)
+  }
+
   async function aplicar(e) {
     e.preventDefault()
     setMensaje('')
@@ -79,9 +155,9 @@ export default function BeneficiarioFicha() {
         method: 'PATCH',
         body: { estado: nuevo, observaciones: obs.trim() || null },
       })
-      setNuevo('')
-      setObs('')
+      setDialogo(false)
       await cargar()
+      recargarResumen()
     } catch (err) {
       setMensaje(err.message)
     } finally {
@@ -93,7 +169,7 @@ export default function BeneficiarioFicha() {
     return (
       <>
         <Link to="/beneficiarios" className="volver">← Beneficiarios</Link>
-        {error ? <div className="alerta" role="alert">{error}</div> : <p className="tenue">Cargando…</p>}
+        {error ? <div className="alerta" role="alert">{error}</div> : <div className="glass esqueleto" style={{ height: 180 }} />}
       </>
     )
   }
@@ -101,83 +177,201 @@ export default function BeneficiarioFicha() {
   const barrio = cat?.barrios.find((b) => b.id === ficha.id_barrio)
   const permitidas = TRANSICIONES[ficha.estado || 'aspirante']
   const anios = edad(ficha.fecha_nacimiento)
+  const menor = anios !== null && anios < 18
+  const desde = historial[0]?.fecha_estado
+
+  // Por que no se puede pasar a un estado (las mismas reglas que valida el backend)
+  const bloqueo = (s) => {
+    if (s === 'admitido' && menor && acudientes.length === 0)
+      return { texto: 'Es menor de edad: primero vincula un acudiente.', ir: () => { setDialogo(false); irA('acudientes') }, accion: 'Vincular acudiente' }
+    if (s === 'matriculado' && cursos.length === 0)
+      return { texto: 'Primero debe estar inscrito en al menos un curso.', a: '/cursos', accion: 'Ir a cursos' }
+    return null
+  }
 
   return (
     <>
       <Link to="/beneficiarios" className="volver">← Beneficiarios</Link>
 
-      <section className="glass encabezado-ficha">
-        <div>
-          <h1>{ficha.nombres} {ficha.apellidos}</h1>
-          <p className="tenue">{ficha.tipo_identificacion} {ficha.numero_identificacion}</p>
+      <section className="glass ficha-heroe aparecer">
+        <div className="heroe-identidad">
+          <Avatar nombres={ficha.nombres} apellidos={ficha.apellidos} grande />
+          <div>
+            <div className="heroe-titulo">
+              <h1>{ficha.nombres} {ficha.apellidos}</h1>
+              <Estado valor={ficha.estado} />
+            </div>
+            <p className="tenue">
+              {ficha.tipo_identificacion} {ficha.numero_identificacion}
+              {anios !== null && ` · ${anios} años${menor ? ' (menor de edad)' : ''}`}
+            </p>
+          </div>
         </div>
-        <div className="acciones"><Estado valor={ficha.estado} /><Link to={`/beneficiarios/${documento}/editar`} className="btn-suave">Editar</Link></div>
+        <div className="acciones">
+          <Link to={`/beneficiarios/${documento}/editar`} className="btn-suave">
+            <Icono nombre="settings" /> Editar datos
+          </Link>
+          {permitidas.length > 0 && (
+            <button className="btn" onClick={abrirCambio}>
+              <Icono nombre="refresh" /> Cambiar estado
+            </button>
+          )}
+        </div>
+        <ul className="heroe-datos">
+          <li><span>Grado</span><strong>{ficha.grado || '—'}</strong></li>
+          <li><span>Institución</span><strong>{nombreDe(cat?.instituciones, ficha.id_institucion) || '—'}</strong></li>
+          <li><span>Acudientes</span><strong>{acudientes.length}</strong></li>
+          <li><span>Cursos</span><strong>{cursos.length}</strong></li>
+          <li><span>En este estado desde</span><strong>{fecha(desde)}</strong></li>
+        </ul>
       </section>
 
-      <div className="ficha-rejilla">
-        <section className="glass seccion">
-          <h2>Datos personales</h2>
-          <div className="datos">
-            <Dato etiqueta="Nacimiento" valor={`${fecha(ficha.fecha_nacimiento)}${anios !== null ? ` (${anios} años)` : ''}`} />
-            <Dato etiqueta="Grado" valor={ficha.grado} />
-            <Dato etiqueta="Institucion" valor={nombreDe(cat?.instituciones, ficha.id_institucion)} />
-            <Dato etiqueta="Subgrupo" valor={ficha.subgrupo} />
-            <Dato etiqueta="EPS" valor={nombreDe(cat?.eps, ficha.id_eps)} />
-            <Dato etiqueta="Religion" valor={nombreDe(cat?.religiones, ficha.id_religion)} />
-            <Dato etiqueta="Bautizado" valor={sn(ficha.bautizado)} />
-            <Dato etiqueta="Primera comunion" valor={sn(ficha.primera_comunion)} />
+      <SiguientePaso
+        ficha={ficha} acudientes={acudientes} cursos={cursos} menor={menor}
+        onCambiarEstado={abrirCambio} irA={irA}
+      />
+
+      <Pestanas
+        activa={pestana}
+        onCambio={irA}
+        items={[
+          { id: 'resumen', titulo: 'Datos', icono: 'users' },
+          { id: 'acudientes', titulo: 'Acudientes', icono: 'userPlus', cuenta: acudientes.length },
+          { id: 'cursos', titulo: 'Cursos', icono: 'book', cuenta: cursos.length },
+          { id: 'historial', titulo: 'Historial', icono: 'calendar', cuenta: historial.length },
+        ]}
+      />
+
+      <div className="pestana-contenido" key={pestana}>
+        {pestana === 'resumen' && (
+          <div className="ficha-rejilla">
+            <section className="glass seccion">
+              <h2>Datos personales</h2>
+              <div className="datos">
+                <Dato etiqueta="Fecha de nacimiento" valor={fecha(ficha.fecha_nacimiento)} />
+                <Dato etiqueta="Grado" valor={ficha.grado} />
+                <Dato etiqueta="Institución" valor={nombreDe(cat?.instituciones, ficha.id_institucion)} />
+                <Dato etiqueta="Subgrupo" valor={ficha.subgrupo} />
+                <Dato etiqueta="EPS" valor={nombreDe(cat?.eps, ficha.id_eps)} />
+                <Dato etiqueta="Religión" valor={nombreDe(cat?.religiones, ficha.id_religion)} />
+                <Dato etiqueta="Bautizado" valor={sn(ficha.bautizado)} />
+                <Dato etiqueta="Primera comunión" valor={sn(ficha.primera_comunion)} />
+              </div>
+            </section>
+            <section className="glass seccion">
+              <h2>Contacto y ubicación</h2>
+              <div className="datos">
+                <Dato etiqueta="Teléfono" valor={ficha.telefono} />
+                <Dato etiqueta="Correo" valor={ficha.correo} />
+                <Dato etiqueta="Dirección" valor={ficha.direccion} />
+                <Dato
+                  etiqueta="Barrio"
+                  valor={barrio ? `${barrio.nombre}${barrio.localidad ? ` · ${barrio.localidad.replaceAll('_', ' ')}` : ''}` : null}
+                />
+                <Dato etiqueta="Estrato" valor={ficha.estrato_socioeconomico} />
+                <Dato etiqueta="Autoriza tratamiento de datos" valor={sn(ficha.autoriza_tratamiento_datos)} />
+              </div>
+            </section>
+            <section className="glass seccion">
+              <h2>Documentos</h2>
+              <div className="documentos">
+                {[['Foto', ficha.foto_url], ['Boletín', ficha.boletin_url]].map(([n, url]) =>
+                  url ? (
+                    <a key={n} href={url} target="_blank" rel="noreferrer" className="documento">
+                      <Icono nombre="arrow" /> {n} <span className="tenue pequeno">Abrir en Drive</span>
+                    </a>
+                  ) : (
+                    <span key={n} className="documento vacio-doc">{n} <span className="tenue pequeno">No adjuntado</span></span>
+                  ),
+                )}
+              </div>
+            </section>
+            <section className="glass seccion">
+              <h2>Observaciones</h2>
+              <p className={ficha.observaciones ? 'texto-largo' : 'tenue'}>{ficha.observaciones || 'Sin observaciones.'}</p>
+            </section>
           </div>
-        </section>
+        )}
 
-        <section className="glass seccion">
-          <h2>Contacto y ubicacion</h2>
-          <div className="datos">
-            <Dato etiqueta="Telefono" valor={ficha.telefono} />
-            <Dato etiqueta="Correo" valor={ficha.correo} />
-            <Dato etiqueta="Direccion" valor={ficha.direccion} />
-            <Dato
-              etiqueta="Barrio"
-              valor={barrio ? `${barrio.nombre}${barrio.localidad ? ` · ${barrio.localidad.replaceAll('_', ' ')}` : ''}` : null}
-            />
-            <Dato etiqueta="Estrato" valor={ficha.estrato_socioeconomico} />
-            <Dato etiqueta="Autoriza datos" valor={sn(ficha.autoriza_tratamiento_datos)} />
-            <Dato etiqueta="Observaciones" valor={ficha.observaciones} ancho />
-          </div>
-        </section>
+        {pestana === 'acudientes' && (
+          <Acudientes documento={documento} lista={acudientes} onCambio={cargar} menor={menor} />
+        )}
 
-        <Acudientes documento={documento} lista={acudientes} onCambio={cargar} />
-        <CursosDeBeneficiario documento={documento} />
+        {pestana === 'cursos' && <CursosDeBeneficiario cursos={cursos} estado={ficha.estado} />}
 
-        <section className="glass seccion">
-          <h2>Estado y trazabilidad</h2>
-          {permitidas.length > 0 ? (
-            <form className="cambio" onSubmit={aplicar}>
-              <select value={nuevo} onChange={(e) => setNuevo(e.target.value)} required>
-                <option value="">Cambiar estado a…</option>
-                {permitidas.map((s) => (
-                  <option key={s} value={s}>{ETIQUETAS[s]}</option>
-                ))}
-              </select>
-              <input placeholder="Observaciones (opcional)" value={obs} onChange={(e) => setObs(e.target.value)} maxLength={500} />
-              <button className="btn" disabled={enviando || !nuevo}>Aplicar</button>
-            </form>
-          ) : (
-            <p className="tenue">Este estado no tiene mas transiciones.</p>
-          )}
-          {mensaje && <div className="alerta" role="alert">{mensaje}</div>}
-
-          <ul className="linea">
-            {historial.map((h, i) => (
-              <li key={i}>
-                <Estado valor={h.estado} />
-                <span className="tenue">{fecha(h.fecha_estado)}</span>
-                {h.observaciones && <em>{h.observaciones}</em>}
-              </li>
-            ))}
-            {historial.length === 0 && <li className="tenue">Sin historial de estados.</li>}
-          </ul>
-        </section>
+        {pestana === 'historial' && (
+          <section className="glass seccion">
+            <div className="seccion-titulo">
+              <div>
+                <h2>Historial de estados</h2>
+                <p className="tenue pequeno">Cada cambio queda registrado con su fecha y observaciones.</p>
+              </div>
+              {permitidas.length > 0 && (
+                <button className="btn-suave" onClick={abrirCambio}><Icono nombre="refresh" /> Cambiar estado</button>
+              )}
+            </div>
+            <ul className="linea">
+              {historial.map((h, i) => (
+                <li key={i}>
+                  <Estado valor={h.estado} />
+                  <span className="tenue">{fecha(h.fecha_estado)}</span>
+                  {h.observaciones && <em>{h.observaciones}</em>}
+                </li>
+              ))}
+              {historial.length === 0 && <li className="tenue">Sin historial de estados.</li>}
+            </ul>
+          </section>
+        )}
       </div>
+
+      <Dialogo
+        abierto={dialogo}
+        titulo="Cambiar estado"
+        descripcion={`Estado actual: ${ETIQUETAS[ficha.estado] ?? 'Sin estado'}. Elige el nuevo estado.`}
+        onCerrar={() => setDialogo(false)}
+      >
+        <form className="dialogo-form" onSubmit={aplicar}>
+          <div className="opciones-estado" role="radiogroup">
+            {permitidas.map((s) => {
+              const b = bloqueo(s)
+              return (
+                <div key={s} className={`opcion-estado-caja${b ? ' bloqueada' : ''}`}>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={nuevo === s}
+                    aria-disabled={!!b}
+                    disabled={!!b}
+                    className={`opcion-estado e-${s}${nuevo === s ? ' activa' : ''}`}
+                    onClick={() => setNuevo(s)}
+                  >
+                    <span className="leyenda-punto" />
+                    <span>
+                      <strong>{ETIQUETAS[s]}</strong>
+                      <span className="tenue pequeno">{b ? b.texto : DESCRIPCION_ESTADO[s]}</span>
+                    </span>
+                    {b ? <Icono nombre="alert" /> : nuevo === s && <Icono nombre="check" />}
+                  </button>
+                  {b && (b.a ? (
+                    <Link to={b.a} className="opcion-estado-accion">{b.accion} <Icono nombre="arrow" /></Link>
+                  ) : (
+                    <button type="button" className="opcion-estado-accion" onClick={b.ir}>{b.accion} <Icono nombre="arrow" /></button>
+                  ))}
+                </div>
+              )
+            })}
+          </div>
+          <label>
+            Observaciones (opcional)
+            <textarea rows="3" value={obs} onChange={(e) => setObs(e.target.value)} maxLength={500} placeholder="Motivo del cambio" />
+          </label>
+          {mensaje && <div className="alerta" role="alert">{mensaje}</div>}
+          <div className="form-pie">
+            <button type="button" className="btn-suave" onClick={() => setDialogo(false)}>Cancelar</button>
+            <button className="btn" disabled={enviando || !nuevo}>{enviando ? 'Guardando…' : 'Confirmar cambio'}</button>
+          </div>
+        </form>
+      </Dialogo>
     </>
   )
 }

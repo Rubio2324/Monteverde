@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './auth'
 import { PreferenciasProvider } from './preferencias'
+import Fondo from './components/Paisaje'
 import './styles.css'
 import './shell.css'
 
@@ -12,6 +13,7 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <AuthProvider>
         <PreferenciasProvider>
+          <Fondo />
           <App />
         </PreferenciasProvider>
       </AuthProvider>
