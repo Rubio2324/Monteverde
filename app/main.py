@@ -1,3 +1,7 @@
+import asyncio
+import logging
+from contextlib import asynccontextmanager, suppress
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -12,10 +16,31 @@ from app.controllers import (
     vinculo_controller,
     catalogo_controller,
 )
+from app.core.config import settings
 from app.core.errors import Conflicto, FuenteNoDisponible, NoEncontrado, ReglaNegocio
 from app.db.session import engine
+from app.services import importacion_automatica
 
-app = FastAPI(title="Monteverde")
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s - %(message)s")
+# Sin el detalle de cada consulta a Google (una por minuto)
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    tarea = None
+    if settings.importacion_automatica_segundos > 0:
+        tarea = asyncio.create_task(
+            importacion_automatica.ciclo(settings.importacion_automatica_segundos)
+        )
+    yield
+    if tarea is not None:
+        tarea.cancel()
+        with suppress(asyncio.CancelledError):
+            await tarea
+
+
+app = FastAPI(title="Monteverde", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],

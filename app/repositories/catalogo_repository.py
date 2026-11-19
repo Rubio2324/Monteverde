@@ -2,7 +2,7 @@
 from sqlalchemy.orm import Session
 
 from app.core.textos import normalizar
-from app.models import Barrio, Institucion, Profesor, Programa, Religion, Usuario
+from app.models import Barrio, Eps, Institucion, Profesor, Programa, Religion, Usuario
 from app.models.enums import Localidad
 
 
@@ -34,6 +34,10 @@ def buscar_religion(db: Session, texto) -> Religion | None:
     return _por_nombre(db, Religion, texto)
 
 
+def buscar_eps(db: Session, texto) -> Eps | None:
+    return _por_nombre(db, Eps, texto)
+
+
 def programa_por_nombre(db: Session, texto) -> Programa | None:
     return _por_nombre(db, Programa, texto)
 
@@ -54,8 +58,6 @@ def buscar_preceptor(db: Session, texto) -> Profesor | None:
 
 
 def listar_catalogos(db: Session) -> dict:
-    from app.models import Eps
-
     def pares(modelo, id_columna):
         return [
             {"id": getattr(o, id_columna), "nombre": o.nombre}

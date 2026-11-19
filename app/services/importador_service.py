@@ -1,6 +1,9 @@
-﻿import re
+﻿import logging
+import re
+from contextlib import contextmanager
 from datetime import date
 
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -8,58 +11,94 @@ from app.adapters import formulario_mapeo as mapeo
 from app.adapters.google_forms_client import obtener_fuente
 from app.core.config import settings
 from app.core.errors import Conflicto, FuenteNoDisponible, NoEncontrado, ReglaNegocio
-from app.core.textos import dividir_nombre, normalizar, solo_digitos
+from app.core.textos import normalizar, solo_digitos
+from app.db.session import engine
+from app.models import Usuario
 from app.repositories import catalogo_repository as catalogos
 from app.repositories import formulario_repository as formularios
 from app.repositories import persona_repository as personas
 from app.repositories import vinculo_repository as vinculos
 from app.services import auditoria_service as bitacora
+from app.services.beneficiario_service import _es_menor
 
 DOC = re.compile(r"^\d{5,15}$")
+log = logging.getLogger("monteverde.importacion")
+
+# Clave del bloqueo de PostgreSQL que evita dos importaciones simultaneas
+# (la automatica y la del boton)
+CLAVE_BLOQUEO = 7_310_001
+
+# La importacion automatica solo registra en la bitacora el primer fallo de
+# una racha, para no llenarla con un evento por minuto
+_estado = {"fallando": False}
 
 
 class EnRevision(Exception):
     """La respuesta necesita que el administrador la revise."""
 
 
-def _acudiente(db, d, clave, vinculo, documento_persona, id_barrio, avisos) -> None:
-    completo = d.get(f"{clave}_nombre")
+class SinAutorizacion(ReglaNegocio):
+    """No se autorizo el tratamiento de datos: no se conserva la respuesta."""
+
+
+def _mismo_nombre(usuario: Usuario, nombres: str, apellidos: str) -> bool:
+    return normalizar(f"{usuario.nombres} {usuario.apellidos}") == normalizar(
+        f"{nombres} {apellidos}"
+    )
+
+
+def _acudiente(
+    db, d, clave, etiqueta, documento_persona, id_barrio, avisos, revision
+) -> bool:
+    """Crea o reutiliza el acudiente y lo vincula. Devuelve True si quedo vinculado."""
+    nombres = d.get(f"{clave}_nombres")
+    apellidos = d.get(f"{clave}_apellidos")
     documento = solo_digitos(d.get(f"{clave}_documento"))
-    if not completo and not documento:
-        return
-    if not completo or not DOC.match(documento):
-        avisos.append(f"{vinculo}: faltan el nombre o el documento; no se vinculo")
-        return
+    if not nombres and not apellidos and not documento:
+        return False
+    if not nombres or not apellidos or not DOC.match(documento):
+        avisos.append(f"{etiqueta}: faltan nombres, apellidos o documento valido; no se vinculo")
+        return False
     if documento == documento_persona:
-        avisos.append(f"{vinculo}: el documento coincide con el del beneficiario")
-        return
-    nombres, apellidos = dividir_nombre(completo)
+        avisos.append(f"{etiqueta}: el documento coincide con el del aspirante; no se vinculo")
+        return False
+    existente = personas.obtener_usuario(db, documento)
+    if existente is not None and not _mismo_nombre(existente, nombres, apellidos):
+        revision.append(
+            f"{etiqueta}: el documento {documento} ya esta registrado con otro nombre; "
+            "no se vinculo"
+        )
+        return False
     correo = d.get(f"{clave}_correo")
     if correo and not mapeo.correo_valido(correo):
-        avisos.append(f"{vinculo}: correo invalido; no se guardo")
+        avisos.append(f"{etiqueta}: correo invalido; no se guardo")
         correo = None
     vinculos.crear_o_reutilizar_acudiente(
         db,
         {
             "numero_identificacion": documento,
-            "tipo_identificacion": "CC",
+            "tipo_identificacion": mapeo.tipo_documento(d.get(f"{clave}_tipo_documento")),
             "nombres": nombres,
             "apellidos": apellidos,
         },
         {
             "ocupacion": d.get(f"{clave}_ocupacion"),
-            "estado_civil": d.get("estado_civil"),
+            "estado_civil": d.get(f"{clave}_estado_civil"),
+            "nivel_escolar": d.get(f"{clave}_nivel_escolar"),
             "telefono": d.get(f"{clave}_telefono"),
             "correo": correo,
             "id_barrio": id_barrio,
         },
     )
+    vinculo = (d.get(f"{clave}_parentesco") or "Acudiente")[:50]
     vinculos.vincular(db, documento, documento_persona, vinculo)
+    return True
 
 
-def _procesar(db: Session, d: dict, avisos: list[str]) -> str:
+def _procesar(db: Session, d: dict, avisos: list[str]) -> tuple[str, list[str]]:
+    """Procesa una respuesta. Devuelve el documento y los motivos de revision."""
     if not mapeo.es_si(d.get("autorizacion")):
-        raise ReglaNegocio("No se acepto la autorizacion de tratamiento de datos")
+        raise SinAutorizacion("No se acepto la autorizacion de tratamiento de datos")
     registro = normalizar(d.get("tipo_registro"))
     if registro.startswith("nuevo"):
         es_nuevo = True
@@ -78,53 +117,63 @@ def _procesar(db: Session, d: dict, avisos: list[str]) -> str:
         raise ReglaNegocio("Fecha de nacimiento invalida")
 
     existente = personas.obtener_usuario(db, documento)
+    persona = personas.obtener_persona(db, documento)
     if es_nuevo and existente is not None:
-        raise EnRevision("El documento ya existe en el sistema")
-    if not es_nuevo and (
-        existente is None or personas.obtener_persona(db, documento) is None
-    ):
-        raise EnRevision("Se marco como antiguo, pero el documento no existe")
+        raise EnRevision("Se marco como nuevo, pero el documento ya existe en el sistema")
+    if not es_nuevo:
+        if existente is None or persona is None:
+            raise EnRevision("Se marco como antiguo, pero el documento no existe")
+        # Evita que alguien cambie los datos de otra persona escribiendo su documento
+        if (
+            not _mismo_nombre(existente, nombres, apellidos)
+            or persona.fecha_nacimiento != nacimiento
+        ):
+            raise EnRevision(
+                "Se marco como antiguo, pero los nombres o la fecha de nacimiento "
+                "no coinciden con el registro existente; no se modifico nada"
+            )
 
     localidad = mapeo.localidad(d.get("localidad"))
     barrio = catalogos.buscar_barrio(db, d.get("barrio"), localidad)
     institucion = catalogos.buscar_institucion(db, d.get("colegio"))
     religion = catalogos.buscar_religion(db, d.get("religion"))
+    eps = catalogos.buscar_eps(db, d.get("eps"))
     correo = d.get("correo")
     if correo and not mapeo.correo_valido(correo):
         avisos.append("Correo invalido; no se guardo")
         correo = None
 
     notas = []
-    if d.get("barrio") and barrio is None:
-        avisos.append("Barrio no encontrado en el catalogo")
-        notas.append(f"Barrio informado: {d['barrio']}")
+    for clave, encontrado, nombre in (
+        ("barrio", barrio, "Barrio"),
+        ("colegio", institucion, "Colegio"),
+        ("religion", religion, "Religion"),
+        ("eps", eps, "EPS"),
+    ):
+        if d.get(clave) and encontrado is None:
+            avisos.append(f"{nombre} no encontrado en el catalogo")
+            notas.append(f"{nombre} informado: {d[clave]}")
     if d.get("localidad") and localidad is None:
         avisos.append("Localidad no reconocida")
         notas.append(f"Localidad informada: {d['localidad']}")
-    if d.get("colegio") and institucion is None:
-        avisos.append("Colegio no encontrado en el catalogo")
-        notas.append(f"Colegio informado: {d['colegio']}")
-    if d.get("religion") and religion is None:
-        avisos.append("Religion no encontrada en el catalogo")
-        notas.append(f"Religion informada: {d['religion']}")
 
     id_barrio = barrio.id_barrio if barrio else None
+    id_institucion = institucion.id_institucion if institucion else None
 
     if not es_nuevo:
-        persona = personas.obtener_persona(db, documento)
         actualizar = {
             "telefono": d.get("telefono"),
             "correo": correo,
             "direccion": d.get("direccion"),
             "grado": d.get("grado"),
             "id_barrio": id_barrio,
-            "id_institucion": institucion.id_institucion if institucion else None,
+            "id_institucion": id_institucion,
         }
         for campo, valor in actualizar.items():
             if valor is not None:
                 setattr(persona, campo, valor)
         db.flush()
-        return documento
+        return documento, []
 
     if not d.get("tipo_documento"):
         avisos.append("Falta el tipo de documento")
@@ -143,10 +192,12 @@ def _procesar(db: Session, d: dict, avisos: list[str]) -> str:
             "id_barrio": id_barrio,
             "correo": correo,
             "telefono": d.get("telefono"),
+            "estrato_socioeconomico": mapeo.estrato(d.get("estrato")),
+            "id_eps": eps.id_eps if eps else None,
             "id_religion": religion.id_religion if religion else None,
             "bautizado": bautizado,
             "primera_comunion": comunion,
-            "id_institucion": institucion.id_institucion if institucion else None,
+            "id_institucion": id_institucion,
             "grado": d.get("grado"),
             "observaciones": "; ".join(notas) or None,
             "foto_url": d.get("foto"),
@@ -154,14 +205,25 @@ def _procesar(db: Session, d: dict, avisos: list[str]) -> str:
             "autoriza_tratamiento_datos": True,
         },
     )
-    programa = catalogos.programa_por_nombre(db, settings.programa_inscripcion)
+    nombre_programa = d.get("programa") or settings.programa_inscripcion
+    programa = catalogos.programa_por_nombre(db, nombre_programa)
     if programa is None:
-        avisos.append("Programa de inscripcion no encontrado")
+        avisos.append(f"Programa no encontrado: {nombre_programa}")
     else:
         vinculos.inscribir_programa(db, programa.id_programa, documento)
 
-    _acudiente(db, d, "padre", "Padre", documento, id_barrio, avisos)
-    _acudiente(db, d, "madre", "Madre", documento, id_barrio, avisos)
+    revision: list[str] = []
+    vinculados = [
+        _acudiente(db, d, clave, etiqueta, documento, id_barrio, avisos, revision)
+        for clave, etiqueta in (
+            ("acudiente1", "Acudiente principal"),
+            ("acudiente2", "Segundo acudiente"),
+        )
+    ]
+    if _es_menor(nacimiento) and not any(vinculados):
+        avisos.append(
+            "Menor de edad sin acudiente vinculado: no podra ser admitido hasta vincular uno"
+        )
 
     if d.get("preceptor") and not normalizar(d["preceptor"]).startswith("ninguno"):
         preceptor = catalogos.buscar_preceptor(db, d["preceptor"])
@@ -169,18 +231,51 @@ def _procesar(db: Session, d: dict, avisos: list[str]) -> str:
             avisos.append("Preceptor no encontrado")
         else:
             vinculos.asignar_preceptor(db, documento, preceptor.numero_identificacion)
-    return documento
+    return documento, revision
 
 
-def importar(db: Session, admin_documento: str | None, ip: str | None) -> dict:
+@contextmanager
+def _bloqueo():
+    """Bloqueo de sesion de PostgreSQL en una conexion propia."""
+    with engine.connect() as conn:
+        obtenido = bool(
+            conn.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": CLAVE_BLOQUEO}).scalar()
+        )
+        try:
+            yield obtenido
+        finally:
+            if obtenido:
+                conn.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": CLAVE_BLOQUEO})
+            conn.commit()
+
+
+def importar(
+    db: Session, admin_documento: str | None, ip: str | None, automatica: bool = False
+) -> dict | None:
+    """Importa las respuestas nuevas. En modo automatico devuelve None si ya hay
+    otra importacion en curso; en modo manual responde 409."""
+    with _bloqueo() as obtenido:
+        if not obtenido:
+            if automatica:
+                return None
+            raise Conflicto("Ya hay una importacion en curso; intente de nuevo en unos segundos")
+        return _importar(db, admin_documento, ip, automatica)
+
+
+def _importar(db: Session, admin_documento, ip, automatica: bool) -> dict:
+    origen = "automatica" if automatica else "manual"
     try:
         filas = obtener_fuente().leer()
-    except FuenteNoDisponible:
-        bitacora.registrar(
-            db, "IMPORTAR", "fallo", admin_documento, ip=ip, detalle="fuente no disponible"
-        )
-        db.commit()
+    except FuenteNoDisponible as e:
+        if not (automatica and _estado["fallando"]):
+            bitacora.registrar(
+                db, "IMPORTAR", "fallo", admin_documento, ip=ip, detalle=f"{origen}: {e}"
+            )
+            db.commit()
+        if automatica:
+            _estado["fallando"] = True
         raise
+    _estado["fallando"] = False
     conteo = {
         "leidas": len(filas),
         "nuevas": 0,
@@ -201,10 +296,21 @@ def importar(db: Session, admin_documento: str | None, ip: str | None) -> dict:
         estado, mensaje, documento = "procesada", None, None
         try:
             with db.begin_nested():
-                documento = _procesar(db, d, avisos)
-            mensaje = "; ".join(avisos) or None
+                documento, revision = _procesar(db, d, avisos)
+            if revision:
+                estado = "revision"
+            mensaje = "; ".join(revision + avisos) or None
         except EnRevision as e:
             estado, mensaje = "revision", str(e)
+        except SinAutorizacion as e:
+            # Sin autorizacion no se conservan los datos personales de la respuesta
+            estado, mensaje = "error", str(e)
+            registro.datos = {"Marca temporal": d.get("marca_temporal")}
+            registro.estado_procesamiento = estado
+            registro.error = mensaje
+            conteo["error"] += 1
+            db.flush()
+            continue
         except (ReglaNegocio, Conflicto) as e:
             estado, mensaje = "error", str(e)
         except IntegrityError:
@@ -217,11 +323,15 @@ def importar(db: Session, admin_documento: str | None, ip: str | None) -> dict:
         registro.numero_identificacion = documento
         conteo["procesadas" if estado == "procesada" else estado] += 1
         db.flush()
-    bitacora.registrar(
-        db, "IMPORTAR", "ok", admin_documento, ip=ip,
-        detalle=", ".join(f"{k}={v}" for k, v in conteo.items()),
-    )
+    # La automatica solo deja rastro cuando hubo respuestas nuevas
+    if not automatica or conteo["nuevas"]:
+        bitacora.registrar(
+            db, "IMPORTAR", "ok", admin_documento, ip=ip,
+            detalle=f"{origen}: " + ", ".join(f"{k}={v}" for k, v in conteo.items()),
+        )
     db.commit()
+    if automatica and conteo["nuevas"]:
+        log.info("Importacion automatica: %s", conteo)
     return conteo
 
 

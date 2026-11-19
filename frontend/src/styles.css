@@ -325,3 +325,29 @@ input:disabled { opacity: 0.55; cursor: not-allowed; }
 .enlace:hover { border-bottom-color: var(--verde); color: #d1fae5; }
 .seccion > input + .pequeno { margin: 8px 0 14px; }
 input[type='time'] { color-scheme: dark; }
+
+/* ---------- Inscripciones ---------- */
+.i-pendiente { color: var(--tenue); background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.2); }
+.i-procesada { color: #bbf7d0; background: rgba(74, 222, 128, 0.18); border-color: rgba(74, 222, 128, 0.5); }
+.i-revision { color: #fde68a; background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.45); }
+.i-error { color: #fecdd3; background: rgba(251, 113, 133, 0.16); border-color: rgba(251, 113, 133, 0.45); }
+.i-descartada { color: #e2e8f0; background: rgba(148, 163, 184, 0.18); border-color: rgba(148, 163, 184, 0.45); }
+
+.tabla .observacion { color: var(--tenue); font-size: 0.86rem; max-width: 360px; }
+
+.resumen {
+  display: grid; gap: 8px; padding: 14px; margin-bottom: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+.resumen-item { display: grid; gap: 2px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.06); }
+.resumen-item strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.resumen-item span { font-size: 0.78rem; color: var(--tenue); }
+.r-procesadas strong { color: #bbf7d0; }
+.r-revision strong { color: #fde68a; }
+.r-error strong { color: #fecdd3; }
+
+.respuestas dl { margin: 0; display: grid; gap: 12px; }
+.respuestas dl > div { display: grid; gap: 2px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.respuestas dl > div:last-child { border-bottom: none; padding-bottom: 0; }
+.respuestas dt { font-size: 0.78rem; color: var(--tenue); }
+.respuestas dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }

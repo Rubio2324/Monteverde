@@ -2,6 +2,8 @@
 
 Cada pregunta se identifica por el INICIO de su titulo, sin tildes ni signos
 y sin la numeracion. Las columnas que no aparecen aqui se ignoran.
+Los titulos deben coincidir con docs/formulario_inscripcion.md y con
+integraciones/google_forms/crear_formulario.gs.
 """
 import hashlib
 import json
@@ -16,36 +18,51 @@ ZONA = timezone(timedelta(hours=-5))
 TITULOS = [
     ("marca_temporal", "Marca temporal"),
     ("marca_temporal", "Timestamp"),
-    ("autorizacion", "Autorizacion de tratamiento de datos"),
-    ("tipo_registro", "Dentro de Monte Verde, ¿Actualmente usted es?"),
-    ("nombres", "Escriba sus nombres"),
-    ("apellidos", "Escriba sus apellidos"),
-    ("tipo_documento", "Tipo de documento de identidad"),
-    ("documento", "Ingrese su número de Documento de Identidad."),
-    ("fecha_nacimiento", "Registre su fecha de nacimiento."),
-    ("telefono", "Ingrese su número de contacto personal"),
-    ("correo", "Ingrese su correo electrónico."),
-    ("direccion", "Ingrese su dirección de residencia."),
-    ("barrio", "Indique el barrio en donde vive."),
-    ("localidad", "Indique la localidad donde vive."),
-    ("grado", "Grado que cursa actualmente."),
-    ("colegio", "Seleccione el Colegio del que proviene."),
-    ("foto", "Anexar una foto tipo documento 3x4"),
-    ("boletin", "Anexe el último boletín entregado por el Colegio."),
-    ("padre_nombre", "Registre Nombre completo del Padre."),
-    ("padre_documento", "Número de documento del Padre."),
-    ("padre_telefono", "Número de contacto del Padre."),
-    ("padre_ocupacion", "Ocupación del Padre."),
-    ("padre_correo", "Correo electrónico del Padre."),
-    ("madre_nombre", "Registre Nombre completo de la Madre."),
-    ("madre_documento", "Número de documento de la Madre."),
-    ("madre_telefono", "Número de contacto de la Madre."),
-    ("madre_ocupacion", "Ocupación de la Madre."),
-    ("madre_correo", "Correo electrónico de la Madre."),
-    ("estado_civil", "Estado civil de los padres"),
-    ("religion", "¿Qué Religión profesa?"),
-    ("sacramentos", "Si es Católico, ¿Qué sacramentos has recibido?"),
-    ("preceptor", "¿Cuál es el nombre de su preceptor?"),
+    ("autorizacion", "Autorización de tratamiento de datos personales"),
+    ("tipo_registro", "Dentro de Monte Verde, ¿actualmente usted es?"),
+    ("programa", "Programa al que se inscribe"),
+    ("nombres", "Nombres del aspirante"),
+    ("apellidos", "Apellidos del aspirante"),
+    ("tipo_documento", "Tipo de documento del aspirante"),
+    ("documento", "Número de documento del aspirante"),
+    ("fecha_nacimiento", "Fecha de nacimiento del aspirante"),
+    ("telefono", "Teléfono de contacto del aspirante"),
+    ("correo", "Correo electrónico del aspirante"),
+    ("direccion", "Dirección de residencia"),
+    ("localidad", "Localidad donde vive"),
+    ("barrio", "Barrio donde vive"),
+    ("estrato", "Estrato socioeconómico"),
+    ("eps", "EPS del aspirante"),
+    ("grado", "Grado que cursa actualmente"),
+    ("colegio", "Colegio del que proviene"),
+    ("religion", "¿Qué religión profesa?"),
+    ("sacramentos", "Si es católico, ¿qué sacramentos ha recibido?"),
+    ("preceptor", "Nombre de su preceptor"),
+    ("foto", "Foto tipo documento"),
+    ("boletin", "Último boletín entregado por el colegio"),
+]
+
+# Acudientes: mismas preguntas para el principal y el segundo
+ACUDIENTES = [
+    ("acudiente1", "del acudiente principal"),
+    ("acudiente2", "del segundo acudiente"),
+]
+_CAMPOS_ACUDIENTE = [
+    ("parentesco", "Parentesco"),
+    ("nombres", "Nombres"),
+    ("apellidos", "Apellidos"),
+    ("tipo_documento", "Tipo de documento"),
+    ("documento", "Número de documento"),
+    ("telefono", "Teléfono"),
+    ("correo", "Correo electrónico"),
+    ("ocupacion", "Ocupación"),
+    ("estado_civil", "Estado civil"),
+    ("nivel_escolar", "Nivel escolar"),
+]
+TITULOS += [
+    (f"{clave}_{campo}", f"{titulo} {sufijo}")
+    for clave, sufijo in ACUDIENTES
+    for campo, titulo in _CAMPOS_ACUDIENTE
 ]
 
 # Se prueba primero el titulo mas largo, para evitar choques entre prefijos
@@ -60,6 +77,8 @@ _TIPOS_DOCUMENTO = {
     "cedula de ciudadania": "CC", "cc": "CC",
     "registro civil": "RC", "rc": "RC",
     "cedula de extranjeria": "CE", "ce": "CE",
+    "permiso por proteccion temporal ppt": "PPT", "ppt": "PPT",
+    "pasaporte": "PA",
 }
 
 
@@ -102,7 +121,7 @@ def fecha_marca(datos: dict) -> datetime | None:
     t = datos.get("marca_temporal")
     if not t:
         return None
-    for formato in ("%d/%m/%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S"):
+    for formato in ("%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M", "%Y-%m-%d %H:%M:%S"):
         try:
             return datetime.strptime(t, formato).replace(tzinfo=ZONA)
         except ValueError:
@@ -140,3 +159,8 @@ def sacramentos(valor) -> tuple[bool | None, bool | None]:
 
 def correo_valido(valor: str) -> bool:
     return re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", valor) is not None
+
+
+def estrato(valor) -> int | None:
+    t = solo_digitos(valor)
+    return int(t) if t and 1 <= int(t) <= 6 else None

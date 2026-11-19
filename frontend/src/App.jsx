@@ -11,6 +11,8 @@ import BeneficiarioEditar from './pages/BeneficiarioEditar'
 import Cursos from './pages/Cursos'
 import CursoDetalle from './pages/CursoDetalle'
 import CursoEditor from './pages/CursoEditor'
+import Inscripciones from './pages/Inscripciones'
+import InscripcionDetalle from './pages/InscripcionDetalle'
 
 function Protegida({ children }) {
   const { user, cargando } = useAuth()
@@ -39,7 +41,8 @@ export default function App() {
         <Route path="cursos/nuevo" element={<CursoEditor />} />
         <Route path="cursos/:id" element={<CursoDetalle />} />
         <Route path="cursos/:id/editar" element={<CursoEditor />} />
-        <Route path="inscripciones" element={<Placeholder titulo="Inscripciones" />} />
+        <Route path="inscripciones" element={<Inscripciones />} />
+        <Route path="inscripciones/:id" element={<InscripcionDetalle />} />
         <Route path="auditoria" element={<Placeholder titulo="Auditoria" />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     google_sheet_id: str | None = None
     google_hoja_rango: str = "Respuestas de formulario 1"
     google_credenciales: str = "credentials/google-service-account.json"
+    # Cada cuantos segundos se revisa la hoja; 0 desactiva la importacion automatica
+    importacion_automatica_segundos: int = 60
 
     model_config = SettingsConfigDict(env_file=".env")
 
