@@ -1,6 +1,8 @@
 import { useAuth } from '../auth'
 import { Icono } from '../components/Iconos'
 import { Paisaje } from '../components/Paisaje'
+import { Titulo } from '../components/UI'
+import { useIndicador, transicionTema } from '../hooks'
 import { usePreferencias } from '../preferencias'
 
 const ACENTOS = [
@@ -12,8 +14,10 @@ const ACENTOS = [
 ]
 
 function Segmentado({ valor, opciones, onCambio, etiqueta }) {
+  const ref = useIndicador('[aria-checked="true"]', [valor])
   return (
-    <div className="segmentado" role="radiogroup" aria-label={etiqueta}>
+    <div className="segmentado con-indicador" role="radiogroup" aria-label={etiqueta} ref={ref}>
+      <span className="indicador" aria-hidden="true" />
       {opciones.map((o) => (
         <button
           key={o.valor}
@@ -98,7 +102,7 @@ export default function Preferencias() {
     <>
       <div className="cabecera">
         <div>
-          <h1>Preferencias</h1>
+          <Titulo>Preferencias</Titulo>
           <p>Ajusta cómo se ve y se comporta el sistema. Los cambios se aplican al instante y se guardan para tu usuario en este equipo.</p>
         </div>
         <button className="btn-suave" onClick={restablecer}>
@@ -115,13 +119,13 @@ export default function Preferencias() {
               <span>Vidrio ahumado al atardecer o vidrio claro de mañana.</span>
             </div>
             <div className="tarjetas-opcion" role="radiogroup" aria-label="Tema">
-              <TarjetaOpcion activa={pref.tema === 'oscuro'} onClick={() => cambiar({ tema: 'oscuro' })} icono="moon" nombre="Atardecer">
+              <TarjetaOpcion activa={pref.tema === 'oscuro'} onClick={(e) => transicionTema(e, () => cambiar({ tema: 'oscuro' }))} icono="moon" nombre="Atardecer">
                 <Escena tema="oscuro" fondo={pref.fondo} />
               </TarjetaOpcion>
-              <TarjetaOpcion activa={pref.tema === 'claro'} onClick={() => cambiar({ tema: 'claro' })} icono="sun" nombre="Mañana">
+              <TarjetaOpcion activa={pref.tema === 'claro'} onClick={(e) => transicionTema(e, () => cambiar({ tema: 'claro' }))} icono="sun" nombre="Mañana">
                 <Escena tema="claro" fondo={pref.fondo} />
               </TarjetaOpcion>
-              <TarjetaOpcion activa={pref.tema === 'sistema'} onClick={() => cambiar({ tema: 'sistema' })} icono="settings" nombre="Según el sistema">
+              <TarjetaOpcion activa={pref.tema === 'sistema'} onClick={(e) => transicionTema(e, () => cambiar({ tema: 'sistema' }))} icono="settings" nombre="Según el sistema">
                 <Escena tema="oscuro" fondo={pref.fondo} />
                 <div className="mitad derecha"><Escena tema="claro" fondo={pref.fondo} /></div>
               </TarjetaOpcion>

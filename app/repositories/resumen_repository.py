@@ -1,7 +1,7 @@
 """Consultas agregadas para el tablero de inicio (solo conteos y listas cortas)."""
 from datetime import date
 
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import case, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -137,4 +137,37 @@ def proximos_cursos(db: Session, hoy: date, limite: int = 4):
         .where(or_(Curso.fecha_fin.is_(None), Curso.fecha_fin >= hoy))
         .order_by(Curso.fecha_inicio.asc().nulls_last(), Curso.nombre)
         .limit(limite)
+    ).all()
+
+
+def estadisticas_cursos(db: Session):
+    """Una fila por curso con sus cifras de matricula, asistencia y resultados."""
+    stats = (
+        select(
+            CursoPersona.id_curso.label("id_curso"),
+            func.count().label("matriculados"),
+            func.avg(CursoPersona.numero_asistencias).label("asistencia_promedio"),
+            func.count(case((CursoPersona.aprobo.is_(True), 1))).label("aprobados"),
+            func.count(case((CursoPersona.aprobo.is_(False), 1))).label("reprobados"),
+            func.avg(CursoPersona.nota_definitiva).label("nota_promedio"),
+        )
+        .group_by(CursoPersona.id_curso)
+        .subquery()
+    )
+    return db.execute(
+        select(
+            Curso,
+            Programa.nombre,
+            Usuario.nombres,
+            Usuario.apellidos,
+            func.coalesce(stats.c.matriculados, 0),
+            stats.c.asistencia_promedio,
+            func.coalesce(stats.c.aprobados, 0),
+            func.coalesce(stats.c.reprobados, 0),
+            stats.c.nota_promedio,
+        )
+        .join(Programa, Programa.id_programa == Curso.id_programa)
+        .join(Usuario, Usuario.numero_identificacion == Curso.numero_identificacion_profesor)
+        .join(stats, stats.c.id_curso == Curso.id_curso, isouter=True)
+        .order_by(Curso.nombre)
     ).all()

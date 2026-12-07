@@ -26,6 +26,18 @@ def buscar_barrio(db: Session, texto, localidad: Localidad | None) -> Barrio | N
     return candidatos[0] if len(candidatos) == 1 else None
 
 
+def obtener_o_crear_barrio(db: Session, nombre: str, localidad: Localidad) -> Barrio:
+    """Barrio de esa localidad con el mismo nombre (sin importar tildes ni mayusculas) o uno nuevo."""
+    n = normalizar(nombre)
+    for b in db.scalars(select(Barrio).where(Barrio.localidad == localidad)):
+        if normalizar(b.nombre) == n:
+            return b
+    barrio = Barrio(nombre=" ".join(nombre.split()), localidad=localidad)
+    db.add(barrio)
+    db.flush()
+    return barrio
+
+
 def buscar_institucion(db: Session, texto) -> Institucion | None:
     return _por_nombre(db, Institucion, texto)
 
@@ -57,6 +69,17 @@ def buscar_preceptor(db: Session, texto) -> Profesor | None:
     return None
 
 
+NOMBRES_LOCALIDAD = {
+    "Usaquen": "Usaquén", "San_Cristobal": "San Cristóbal", "Fontibon": "Fontibón",
+    "Engativa": "Engativá", "Los_Martires": "Los Mártires", "Antonio_Narino": "Antonio Nariño",
+    "Ciudad_Bolivar": "Ciudad Bolívar",
+}
+
+
+def nombre_localidad(localidad: Localidad) -> str:
+    return NOMBRES_LOCALIDAD.get(localidad.value, localidad.value.replace("_", " "))
+
+
 def listar_catalogos(db: Session) -> dict:
     def pares(modelo, id_columna):
         return [
@@ -74,6 +97,7 @@ def listar_catalogos(db: Session) -> dict:
     ]
     return {
         "barrios": barrios,
+        "localidades": [{"id": l.value, "nombre": nombre_localidad(l)} for l in Localidad],
         "eps": pares(Eps, "id_eps"),
         "religiones": pares(Religion, "id_religion"),
         "instituciones": pares(Institucion, "id_institucion"),

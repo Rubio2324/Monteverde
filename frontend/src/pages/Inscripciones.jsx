@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import EstadoInscripcion, { ESTADOS_INSCRIPCION } from '../components/EstadoInscripcion'
 import { Icono } from '../components/Iconos'
-import { Pildoras, Vacio } from '../components/UI'
+import { Pildoras, Titulo, Vacio } from '../components/UI'
 import { useResumen } from '../resumen'
 import { fechaHora } from '../util'
 
@@ -71,7 +71,7 @@ export default function Inscripciones() {
     <>
       <div className="cabecera">
         <div>
-          <h1>Inscripciones</h1>
+          <Titulo>Inscripciones</Titulo>
           <p>
             Las respuestas del formulario llegan solas cada minuto. Revisa aquí las que necesitan atención.
           </p>

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useAuth } from './auth'
 
 // Preferencias de apariencia de cada usuario, guardadas en este navegador
@@ -42,7 +42,8 @@ export function PreferenciasProvider({ children }) {
     setPref(leer(documento))
   }, [documento])
 
-  useEffect(() => {
+  // Se aplica antes de pintar para que el cambio de tema animado capture el estado final
+  useLayoutEffect(() => {
     const raiz = document.documentElement
     const aplicar = () => {
       raiz.dataset.tema = temaEfectivo(pref.tema)

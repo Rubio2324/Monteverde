@@ -48,3 +48,38 @@ class Resumen(BaseModel):
     cursos_vigentes: int
     matriculas: int
     proximos_cursos: list[CursoProximo]
+
+
+class CursoEstadistica(BaseModel):
+    id_curso: int
+    nombre: str
+    id_programa: int
+    programa: str
+    profesor: str
+    dia: str | None
+    hora_inicio: time | None
+    hora_fin: time | None
+    fecha_inicio: date | None
+    fecha_fin: date | None
+    es_calificable: bool
+    estado: str  # por_iniciar | en_curso | finalizado | sin_fechas
+    avance: float | None  # 0..1 del periodo transcurrido
+    matriculados: int
+    asistencia_promedio: float | None
+    aprobados: int
+    reprobados: int
+    nota_promedio: float | None
+
+
+class ResumenCursos(BaseModel):
+    hoy: date
+    total: int
+    por_estado: list[Conteo]
+    matriculas: int
+    promedio_por_curso: float
+    asistencia_promedio: float | None
+    aprobados: int
+    reprobados: int
+    sin_resultado: int
+    por_programa: list[Conteo]
+    cursos: list[CursoEstadistica]

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { Icono } from '../components/Iconos'
-import { Pildoras, Vacio } from '../components/UI'
+import { Pildoras, Titulo, Vacio } from '../components/UI'
 import { fechaHora } from '../util'
 
 const TAMANO = 20
@@ -66,7 +66,7 @@ export default function Auditoria() {
     <>
       <div className="cabecera">
         <div>
-          <h1>Auditoría</h1>
+          <Titulo>Auditoría</Titulo>
           <p>
             Registro de quién consultó o cambió información, cuándo y con qué resultado.
             {datos ? ` ${datos.total.toLocaleString('es-CO')} eventos${hayFiltros ? ' con estos filtros' : ''}.` : ''}

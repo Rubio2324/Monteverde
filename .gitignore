@@ -23,3 +23,6 @@ dist/
 # Credenciales de Google
 credentials/
 *service-account*.json
+
+# Respaldos de la base de datos (pueden tener datos personales)
+*.dump

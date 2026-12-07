@@ -3,6 +3,11 @@ import { api } from './api'
 
 let cache = null
 
+// Se llama despues de guardar algo que agrega datos al catalogo (p. ej. un barrio nuevo)
+export function olvidarCatalogos() {
+  cache = null
+}
+
 // Catalogos (barrios, EPS, religiones...) cargados una sola vez
 export function useCatalogos() {
   const [cat, setCat] = useState(cache)

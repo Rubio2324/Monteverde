@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { useCatalogos } from '../catalogos'
 import { DIAS } from '../util'
+import { Titulo } from '../components/UI'
 
 const VACIO = {
   nombre: '',
@@ -87,7 +88,7 @@ export default function CursoEditor() {
       <Link to={volver} className="volver">← {editar ? 'Volver al curso' : 'Cursos'}</Link>
       <div className="cabecera">
         <div>
-          <h1>{editar ? 'Editar curso' : 'Nuevo curso'}</h1>
+          <Titulo>{editar ? 'Editar curso' : 'Nuevo curso'}</Titulo>
         </div>
       </div>
 

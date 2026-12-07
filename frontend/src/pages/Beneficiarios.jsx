@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import Estado, { ETIQUETAS } from '../components/Estado'
 import { Icono } from '../components/Iconos'
-import { Avatar, Pildoras, Vacio } from '../components/UI'
+import { Avatar, Pildoras, Titulo, Vacio } from '../components/UI'
 import { useResumen } from '../resumen'
 
 const TAMANO = 10
@@ -55,7 +55,7 @@ export default function Beneficiarios() {
     <>
       <div className="cabecera">
         <div>
-          <h1>Beneficiarios</h1>
+          <Titulo>Beneficiarios</Titulo>
           <p>{datos ? `${datos.total} ${estado ? `en estado ${ETIQUETAS[estado]?.toLowerCase()}` : 'registrados'}${busqueda ? ` que coinciden con “${busqueda}”` : ''}` : 'Cargando…'}</p>
         </div>
         <Link to="/beneficiarios/nuevo" className="btn btn-grande"><Icono nombre="userPlus" /> Nuevo beneficiario</Link>

@@ -6,7 +6,7 @@ import Acudientes from '../components/Acudientes'
 import CursosDeBeneficiario from '../components/CursosDeBeneficiario'
 import Estado, { ETIQUETAS } from '../components/Estado'
 import { Icono } from '../components/Iconos'
-import { Aviso, Avatar, Dialogo, Pestanas } from '../components/UI'
+import { Avatar, Aviso, Dialogo, Pestanas, Titulo } from '../components/UI'
 import { useResumen } from '../resumen'
 
 // Mismas transiciones que valida el backend
@@ -198,7 +198,7 @@ export default function BeneficiarioFicha() {
           <Avatar nombres={ficha.nombres} apellidos={ficha.apellidos} grande />
           <div>
             <div className="heroe-titulo">
-              <h1>{ficha.nombres} {ficha.apellidos}</h1>
+              <Titulo>{ficha.nombres} {ficha.apellidos}</Titulo>
               <Estado valor={ficha.estado} />
             </div>
             <p className="tenue">
@@ -265,9 +265,10 @@ export default function BeneficiarioFicha() {
                 <Dato etiqueta="Correo" valor={ficha.correo} />
                 <Dato etiqueta="Dirección" valor={ficha.direccion} />
                 <Dato
-                  etiqueta="Barrio"
-                  valor={barrio ? `${barrio.nombre}${barrio.localidad ? ` · ${barrio.localidad.replaceAll('_', ' ')}` : ''}` : null}
+                  etiqueta="Localidad"
+                  valor={barrio?.localidad ? nombreDe(cat?.localidades, barrio.localidad) : null}
                 />
+                <Dato etiqueta="Barrio" valor={barrio?.nombre} />
                 <Dato etiqueta="Estrato" valor={ficha.estrato_socioeconomico} />
                 <Dato etiqueta="Autoriza tratamiento de datos" valor={sn(ficha.autoriza_tratamiento_datos)} />
               </div>

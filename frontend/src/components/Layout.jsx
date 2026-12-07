@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
+import { transicionTema, useBrilloCursor, useIndicador } from '../hooks'
 import { NOMBRES_RUTA, modulosDe } from '../modulos'
 import { usePreferencias } from '../preferencias'
 import { useResumen } from '../resumen'
@@ -136,6 +137,9 @@ export default function Layout() {
   const modulos = modulosDe(user.roles)
   const compacto = pref.menuCompacto
   const pendientes = resumen?.pendientes ?? 0
+  const nav = useIndicador('a.active', [location.pathname, compacto, pendientes > 0], { vertical: true })
+  useBrilloCursor()
+  let k = 0 // orden de entrada de los enlaces del menu
 
   // En el celular el menu se cierra al cambiar de pagina
   useEffect(() => setMenuMovil(false), [location.pathname])
@@ -187,8 +191,9 @@ export default function Layout() {
           </button>
         </div>
 
-        <nav className="lateral-nav">
-          <NavLink to="/" end title="Inicio">
+        <nav className="lateral-nav con-indicador" ref={nav}>
+          <span className="indicador" aria-hidden="true" />
+          <NavLink to="/" end title="Inicio" style={{ '--k': k++ }}>
             <Icono nombre="home" />
             <span className="nav-texto">Inicio</span>
           </NavLink>
@@ -197,9 +202,9 @@ export default function Layout() {
             if (!items.length) return null
             return (
               <div key={g} className="grupo">
-                <span className="grupo-titulo">{TITULOS_GRUPO[g]}</span>
+                <span className="grupo-titulo" style={{ '--k': k++ }}>{TITULOS_GRUPO[g]}</span>
                 {items.map((m) => (
-                  <NavLink key={m.ruta} to={m.ruta} title={m.titulo}>
+                  <NavLink key={m.ruta} to={m.ruta} title={m.titulo} style={{ '--k': k++ }}>
                     <Icono nombre={m.icono} />
                     <span className="nav-texto">{m.titulo}</span>
                     {contador(m) > 0 && <span className="contador">{contador(m)}</span>}
@@ -209,12 +214,12 @@ export default function Layout() {
             )
           })}
           <div className="grupo">
-            <span className="grupo-titulo">Cuenta</span>
-            <NavLink to="/preferencias" title="Preferencias">
+            <span className="grupo-titulo" style={{ '--k': k++ }}>Cuenta</span>
+            <NavLink to="/preferencias" title="Preferencias" style={{ '--k': k++ }}>
               <Icono nombre="settings" />
               <span className="nav-texto">Preferencias</span>
             </NavLink>
-            <NavLink to="/guia" title="Guía del sistema">
+            <NavLink to="/guia" title="Guía del sistema" style={{ '--k': k++ }}>
               <Icono nombre="compass" />
               <span className="nav-texto">Guía del sistema</span>
             </NavLink>
@@ -255,7 +260,7 @@ export default function Layout() {
             <AccionesRapidas />
             <button
               className="btn-redondo"
-              onClick={() => cambiar({ tema: tema === 'oscuro' ? 'claro' : 'oscuro' })}
+              onClick={(e) => transicionTema(e, () => cambiar({ tema: tema === 'oscuro' ? 'claro' : 'oscuro' }))}
               title={tema === 'oscuro' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
             >
               <Icono nombre={tema === 'oscuro' ? 'sun' : 'moon'} />

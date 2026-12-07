@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import Conflicto, NoEncontrado, ReglaNegocio
 from app.models import Persona, Usuario
 from app.models.enums import EstadoProceso
+from app.repositories import catalogo_repository as catalogos
 from app.repositories import persona_repository as repo
 from app.schemas.beneficiario import BeneficiarioCreate, BeneficiarioUpdate
 from app.services import auditoria_service as bitacora
@@ -102,17 +103,37 @@ def consultar(db: Session, admin: Usuario, documento: str, ip):
     return ficha
 
 
+def _nacimiento_valido(nacimiento: date) -> None:
+    # Nadie que se inscribe puede haber nacido este anio (ni en el futuro)
+    if nacimiento >= date(date.today().year, 1, 1):
+        raise ReglaNegocio("La fecha de nacimiento debe ser de un año anterior al actual")
+
+
+def _resolver_barrio(db: Session, campos: dict) -> None:
+    """Convierte localidad + nombre del barrio en id_barrio, creando el barrio si no existe."""
+    if "barrio" not in campos and "localidad" not in campos:
+        return
+    nombre = (campos.pop("barrio", None) or "").strip()
+    localidad = campos.pop("localidad", None)
+    if not nombre and localidad is None:
+        campos.setdefault("id_barrio", None)
+        return
+    if not nombre or localidad is None:
+        raise ReglaNegocio("Indica la localidad y el barrio, o deja los dos vacíos")
+    campos["id_barrio"] = catalogos.obtener_o_crear_barrio(db, nombre, localidad).id_barrio
+
+
 def registrar(db: Session, admin: Usuario, datos: BeneficiarioCreate, ip):
     if repo.obtener_usuario(db, datos.numero_identificacion) is not None:
         raise Conflicto("Ya existe una persona con ese documento")
-    if datos.fecha_nacimiento > date.today():
-        raise ReglaNegocio("La fecha de nacimiento no puede ser futura")
+    _nacimiento_valido(datos.fecha_nacimiento)
     if _es_menor(datos.fecha_nacimiento) and not datos.autoriza_tratamiento_datos:
         raise ReglaNegocio(
             "Para un menor se exige la autorizacion de tratamiento de datos "
             "del representante legal"
         )
     campos = datos.model_dump()
+    _resolver_barrio(db, campos)
     datos_usuario = {
         k: campos.pop(k)
         for k in ("numero_identificacion", "tipo_identificacion", "nombres", "apellidos")
@@ -138,8 +159,9 @@ def actualizar(db: Session, admin: Usuario, documento: str, datos: BeneficiarioU
         if cambios[campo] is None:
             raise ReglaNegocio(f"El campo {campo} no puede quedar vacio")
     nacimiento = cambios.get("fecha_nacimiento")
-    if nacimiento is not None and nacimiento > date.today():
-        raise ReglaNegocio("La fecha de nacimiento no puede ser futura")
+    if nacimiento is not None:
+        _nacimiento_valido(nacimiento)
+    _resolver_barrio(db, cambios)
     for campo, valor in cambios.items():
         setattr(usuario if campo in CAMPOS_USUARIO else persona, campo, valor)
     bitacora.registrar(

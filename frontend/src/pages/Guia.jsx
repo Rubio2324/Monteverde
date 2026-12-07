@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Icono } from '../components/Iconos'
+import { Titulo } from '../components/UI'
 
 const PASOS = [
   {
@@ -49,7 +50,7 @@ export default function Guia() {
     <>
       <div className="cabecera">
         <div>
-          <h1>Guía del sistema</h1>
+          <Titulo>Guía del sistema</Titulo>
           <p>Cómo fluye la información, desde el formulario hasta la matrícula.</p>
         </div>
       </div>

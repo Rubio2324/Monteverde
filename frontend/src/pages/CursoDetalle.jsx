@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import Estado from '../components/Estado'
 import { Icono } from '../components/Iconos'
-import { Avatar, Dialogo, Vacio } from '../components/UI'
+import { Avatar, Dialogo, Titulo, Vacio } from '../components/UI'
 import { useResumen } from '../resumen'
 import { fecha, horario } from '../util'
 
@@ -95,7 +95,7 @@ export default function CursoDetalle() {
           <span className="heroe-icono"><Icono nombre="book" /></span>
           <div>
             <div className="heroe-titulo">
-              <h1>{curso.nombre}</h1>
+              <Titulo>{curso.nombre}</Titulo>
               {curso.es_calificable && <span className="badge b-egresado">Calificable</span>}
             </div>
             <p className="tenue">{curso.programa} · Profesor: {curso.profesor}</p>

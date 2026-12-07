@@ -7,6 +7,7 @@ import { Icono } from '../components/Iconos'
 import { seguirCursor, useContador } from '../hooks'
 import { useResumen } from '../resumen'
 import { hora } from '../util'
+import { Titulo } from '../components/UI'
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 const MESES_LARGOS = [
@@ -342,9 +343,9 @@ export default function Dashboard() {
       <section className="bienvenida">
         <div>
           <span className="bienvenida-fecha">{fechaLarga()}</span>
-          <h1>
+          <Titulo>
             {saludo()}, {user.nombres.split(' ')[0]}
-          </h1>
+          </Titulo>
           <p>{r ? fraseGuia(r) : 'Preparando el resumen del día…'}</p>
         </div>
         <div className="bienvenida-acciones">

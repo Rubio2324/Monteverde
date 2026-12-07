@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useCatalogos } from '../catalogos'
+import { olvidarCatalogos, useCatalogos } from '../catalogos'
 import { Icono } from './Iconos'
 
 const TIPOS = [
@@ -31,6 +31,8 @@ const VACIO = {
   correo: '',
   direccion: '',
   id_barrio: '',
+  localidad: '',
+  barrio: '',
   estrato_socioeconomico: '',
   id_eps: '',
   id_religion: '',
@@ -43,6 +45,10 @@ const VACIO = {
   foto_url: '',
   boletin_url: '',
 }
+
+// Nadie puede haber nacido este anio: la fecha maxima es el 31 de diciembre del anio anterior
+const NACIMIENTO_MAX = `${new Date().getFullYear() - 1}-12-31`
+const NACIMIENTO_MIN = '1920-01-01'
 
 const aTexto = (v) => (v === null || v === undefined ? '' : String(v))
 
@@ -68,7 +74,8 @@ function armar(f) {
     telefono: texto(f.telefono),
     correo: texto(f.correo),
     direccion: texto(f.direccion),
-    id_barrio: entero(f.id_barrio),
+    localidad: f.localidad || null,
+    barrio: texto(f.barrio),
     estrato_socioeconomico: entero(f.estrato_socioeconomico),
     id_eps: entero(f.id_eps),
     id_religion: entero(f.id_religion),
@@ -94,6 +101,17 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
   const ultimo = paso === PASOS.length - 1
 
   const poner = (k) => (e) => setF({ ...f, [k]: e.target.value })
+
+  // Al editar, la ficha trae id_barrio: se completan localidad y barrio desde el catalogo
+  useEffect(() => {
+    if (!cat || !f.id_barrio || f.barrio) return
+    const b = cat.barrios.find((x) => String(x.id) === String(f.id_barrio))
+    if (b) setF((actual) => ({ ...actual, barrio: b.nombre, localidad: b.localidad ?? '' }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cat])
+
+  // Barrios ya registrados en la localidad elegida, como sugerencias
+  const sugerencias = (cat?.barrios ?? []).filter((b) => b.localidad === f.localidad)
 
   // Revisa los campos de un paso; si algo falla lo muestra y devuelve false
   function valido(i) {
@@ -124,6 +142,7 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
     setEnviando(true)
     try {
       const cuerpo = armar(f)
+      olvidarCatalogos() // por si se registra un barrio nuevo
       await onEnviar(editar ? cuerpo : { numero_identificacion: f.numero_identificacion.trim(), ...cuerpo })
     } catch (err) {
       setError(err.message)
@@ -196,7 +215,14 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
             </label>
             <label>
               Fecha de nacimiento
-              <input type="date" value={f.fecha_nacimiento} onChange={poner('fecha_nacimiento')} required />
+              <input
+                type="date"
+                value={f.fecha_nacimiento}
+                onChange={poner('fecha_nacimiento')}
+                min={NACIMIENTO_MIN}
+                max={NACIMIENTO_MAX}
+                required
+              />
             </label>
             <label className="check campo-ancho tarjeta-check">
               <input
@@ -227,15 +253,34 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
               <input value={f.direccion} onChange={poner('direccion')} maxLength={200} />
             </label>
             <label>
-              Barrio
-              <select value={f.id_barrio} onChange={poner('id_barrio')}>
+              Localidad
+              <select
+                value={f.localidad}
+                // Al cambiar de localidad el barrio anterior ya no aplica
+                onChange={(e) => setF({ ...f, localidad: e.target.value, barrio: '' })}
+                required={f.barrio.trim() !== ''}
+              >
                 <option value="">Sin dato</option>
-                {cat?.barrios.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.nombre}{b.localidad ? ` · ${b.localidad.replaceAll('_', ' ')}` : ''}
-                  </option>
+                {cat?.localidades.map((l) => (
+                  <option key={l.id} value={l.id}>{l.nombre}</option>
                 ))}
               </select>
+            </label>
+            <label>
+              Barrio
+              <input
+                value={f.barrio}
+                onChange={poner('barrio')}
+                maxLength={120}
+                list="barrios-de-localidad"
+                placeholder={f.localidad ? 'Escribe el barrio' : 'Primero elige la localidad'}
+                disabled={!f.localidad && !f.barrio}
+                required={f.localidad !== ''}
+                autoComplete="off"
+              />
+              <datalist id="barrios-de-localidad">
+                {sugerencias.map((b) => <option key={b.id} value={b.nombre} />)}
+              </datalist>
             </label>
             <label>
               Estrato

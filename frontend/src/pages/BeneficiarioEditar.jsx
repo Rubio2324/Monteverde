@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import FormularioBeneficiario from '../components/FormularioBeneficiario'
+import { Titulo } from '../components/UI'
 
 export default function BeneficiarioEditar() {
   const { documento } = useParams()
@@ -26,7 +27,7 @@ export default function BeneficiarioEditar() {
         <>
           <div className="cabecera">
             <div>
-              <h1>Editar beneficiario</h1>
+              <Titulo>Editar beneficiario</Titulo>
               <p>{ficha.nombres} {ficha.apellidos} · {ficha.tipo_identificacion} {ficha.numero_identificacion}</p>
             </div>
           </div>

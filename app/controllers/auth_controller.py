@@ -7,7 +7,7 @@ from app.repositories import usuario_repository
 from app.schemas.auth import LoginIn, TokenOut, UsuarioOut
 from app.services import auth_service
 
-router = APIRouter(prefix="/auth", tags=["Autenticacion"])
+router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
 
 @router.post("/login", response_model=TokenOut)

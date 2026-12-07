@@ -8,7 +8,7 @@ from app.models import Usuario
 from app.schemas.auditoria import PaginaAuditoria
 from app.services import auditoria_service as servicio
 
-router = APIRouter(prefix="/auditoria", tags=["Auditoria"])
+router = APIRouter(prefix="/auditoria", tags=["Auditoría"])
 SoloAdmin = Depends(requiere_roles("Administrador"))
 
 

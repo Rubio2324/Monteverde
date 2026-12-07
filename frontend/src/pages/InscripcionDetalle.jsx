@@ -4,6 +4,7 @@ import { api } from '../api'
 import EstadoInscripcion from '../components/EstadoInscripcion'
 import { useResumen } from '../resumen'
 import { fechaHora } from '../util'
+import { Titulo } from '../components/UI'
 
 const DESCARTABLES = ['revision', 'error']
 
@@ -69,7 +70,7 @@ export default function InscripcionDetalle() {
 
       <section className="glass encabezado-ficha">
         <div>
-          <h1>Inscripcion #{ins.id}</h1>
+          <Titulo>Inscripción #{ins.id}</Titulo>
           <p className="tenue">
             Respondida {fechaHora(ins.fecha_respuesta)} · importada {fechaHora(ins.fecha_importacion)}
           </p>

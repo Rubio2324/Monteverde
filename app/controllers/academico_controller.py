@@ -15,7 +15,7 @@ from app.schemas.academico import (
 )
 from app.services import academico_service as servicio
 
-router = APIRouter(tags=["Academico"])
+router = APIRouter(tags=["Académico"])
 SoloAdmin = Depends(requiere_roles("Administrador"))
 
 

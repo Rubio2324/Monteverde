@@ -1,11 +1,40 @@
-import { useEffect, useRef } from 'react'
+import { Children, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
+import { useIndicador } from '../hooks'
 import { Icono } from './Iconos'
+
+// Titulo que sube letra por letra al abrir la pagina.
+// Solo divide texto plano; si recibe otros elementos los muestra tal cual.
+export function Titulo({ children, como: Etiqueta = 'h1', className = '' }) {
+  const partes = Children.toArray(children)
+  if (!partes.every((p) => typeof p === 'string' || typeof p === 'number')) {
+    return <Etiqueta className={className}>{children}</Etiqueta>
+  }
+  const texto = partes.join('')
+  let n = 0
+  return (
+    <Etiqueta className={`titulo-animado ${className}`.trim()} aria-label={texto} key={texto}>
+      {texto.split(' ').map((palabra, i) => (
+        <span key={i}>
+          {i > 0 && ' '}
+          <span className="palabra" aria-hidden="true">
+            {[...palabra].map((letra, j) => (
+              <span key={j} className="letra" style={{ '--c': Math.min(n++, 40) }}>{letra}</span>
+            ))}
+          </span>
+        </span>
+      ))}
+    </Etiqueta>
+  )
+}
 
 // Pestanas: [{ id, titulo, icono?, cuenta? }]
 export function Pestanas({ items, activa, onCambio }) {
+  const ref = useIndicador('[aria-selected="true"]', [activa, items.length])
   return (
-    <div className="pestanas" role="tablist">
+    <div className="pestanas con-indicador" role="tablist" ref={ref}>
+      <span className="indicador" aria-hidden="true" />
       {items.map((p) => (
         <button
           key={p.id}
@@ -26,9 +55,13 @@ export function Pestanas({ items, activa, onCambio }) {
 // Ventana de dialogo modal con cierre por Escape o clic afuera
 export function Dialogo({ abierto, titulo, descripcion, onCerrar, children, ancho = 560 }) {
   const caja = useRef(null)
+  // onCerrar suele ser una funcion nueva en cada render; se guarda en una ref
+  // para que el efecto no se repita al escribir (eso devolvia el foco al primer campo)
+  const cerrar = useRef(onCerrar)
+  cerrar.current = onCerrar
   useEffect(() => {
     if (!abierto) return
-    const tecla = (e) => e.key === 'Escape' && onCerrar()
+    const tecla = (e) => e.key === 'Escape' && cerrar.current()
     document.addEventListener('keydown', tecla)
     const anterior = document.activeElement
     caja.current?.querySelector('input, select, textarea, button:not(.dialogo-cerrar)')?.focus()
@@ -38,9 +71,10 @@ export function Dialogo({ abierto, titulo, descripcion, onCerrar, children, anch
       document.body.classList.remove('sin-scroll')
       anterior?.focus?.()
     }
-  }, [abierto, onCerrar])
+  }, [abierto])
   if (!abierto) return null
-  return (
+  // Se monta en <body>: dentro de un panel con efecto de vidrio quedaria recortado y sin poder bajar
+  return createPortal(
     <div className="dialogo-fondo" onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
       <div className="dialogo glass" role="dialog" aria-modal="true" aria-label={titulo} ref={caja} style={{ maxWidth: ancho }}>
         <div className="dialogo-cab">
@@ -54,14 +88,17 @@ export function Dialogo({ abierto, titulo, descripcion, onCerrar, children, anch
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
 // Filtros en forma de pildora: [{ valor, nombre, cuenta?, clase? }]
 export function Pildoras({ opciones, valor, onCambio, etiqueta }) {
+  const ref = useIndicador('[aria-checked="true"]', [valor, opciones.length])
   return (
-    <div className="pildoras" role="radiogroup" aria-label={etiqueta}>
+    <div className="pildoras con-indicador" role="radiogroup" aria-label={etiqueta} ref={ref}>
+      <span className="indicador" aria-hidden="true" />
       {opciones.map((o) => (
         <button
           key={o.valor}

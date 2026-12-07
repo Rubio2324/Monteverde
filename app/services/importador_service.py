@@ -113,7 +113,7 @@ def _procesar(db: Session, d: dict, avisos: list[str]) -> tuple[str, list[str]]:
     if not nombres or not apellidos:
         raise ReglaNegocio("Faltan los nombres o los apellidos")
     nacimiento = mapeo.parsear_fecha(d.get("fecha_nacimiento"))
-    if nacimiento is None or nacimiento > date.today():
+    if nacimiento is None or nacimiento >= date(date.today().year, 1, 1):
         raise ReglaNegocio("Fecha de nacimiento invalida")
 
     existente = personas.obtener_usuario(db, documento)

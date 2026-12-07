@@ -68,3 +68,84 @@ def resumen(db: Session) -> dict:
             for c, programa, matriculados in repo.proximos_cursos(db, hoy)
         ],
     }
+
+
+ESTADOS_CURSO = ["en_curso", "por_iniciar", "finalizado", "sin_fechas"]
+
+
+def _estado_curso(curso, hoy: date) -> tuple[str, float | None]:
+    """Estado del curso segun sus fechas y fraccion del periodo ya transcurrida."""
+    inicio, fin = curso.fecha_inicio, curso.fecha_fin
+    if inicio and hoy < inicio:
+        return "por_iniciar", 0.0
+    if fin and hoy > fin:
+        return "finalizado", 1.0
+    if inicio and fin:
+        dias = (fin - inicio).days or 1
+        return "en_curso", round((hoy - inicio).days / dias, 3)
+    if inicio:
+        return "en_curso", None
+    return "sin_fechas", None
+
+
+def _num(valor) -> float | None:
+    return round(float(valor), 2) if valor is not None else None
+
+
+def resumen_cursos(db: Session) -> dict:
+    hoy = date.today()
+    cursos = []
+    for c, programa, nombres, apellidos, matr, asis, aprob, reprob, nota in repo.estadisticas_cursos(db):
+        estado, avance = _estado_curso(c, hoy)
+        cursos.append(
+            {
+                "id_curso": c.id_curso,
+                "nombre": c.nombre,
+                "id_programa": c.id_programa,
+                "programa": programa,
+                "profesor": f"{nombres} {apellidos}",
+                "dia": c.dia,
+                "hora_inicio": c.hora_inicio,
+                "hora_fin": c.hora_fin,
+                "fecha_inicio": c.fecha_inicio,
+                "fecha_fin": c.fecha_fin,
+                "es_calificable": c.es_calificable,
+                "estado": estado,
+                "avance": avance,
+                "matriculados": matr,
+                "asistencia_promedio": _num(asis),
+                "aprobados": aprob,
+                "reprobados": reprob,
+                "nota_promedio": _num(nota),
+            }
+        )
+    matriculas = sum(c["matriculados"] for c in cursos)
+    aprobados = sum(c["aprobados"] for c in cursos)
+    reprobados = sum(c["reprobados"] for c in cursos)
+    con_asistencia = [c for c in cursos if c["asistencia_promedio"] is not None]
+    ponderada = (
+        sum(c["asistencia_promedio"] * c["matriculados"] for c in con_asistencia)
+        / sum(c["matriculados"] for c in con_asistencia)
+        if con_asistencia
+        else None
+    )
+    programas: dict[str, int] = {}
+    for c in cursos:
+        programas[c["programa"]] = programas.get(c["programa"], 0) + c["matriculados"]
+    return {
+        "hoy": hoy,
+        "total": len(cursos),
+        "por_estado": [
+            {"clave": e, "total": sum(1 for c in cursos if c["estado"] == e)} for e in ESTADOS_CURSO
+        ],
+        "matriculas": matriculas,
+        "promedio_por_curso": round(matriculas / len(cursos), 1) if cursos else 0,
+        "asistencia_promedio": _num(ponderada),
+        "aprobados": aprobados,
+        "reprobados": reprobados,
+        "sin_resultado": sum(
+            c["matriculados"] - c["aprobados"] - c["reprobados"] for c in cursos if c["es_calificable"]
+        ),
+        "por_programa": [{"clave": k, "total": v} for k, v in sorted(programas.items())],
+        "cursos": cursos,
+    }

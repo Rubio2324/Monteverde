@@ -6,7 +6,7 @@ from app.models import Usuario
 from app.schemas.catalogo import CatalogosOut
 from app.services import catalogo_service as servicio
 
-router = APIRouter(prefix="/catalogos", tags=["Catalogos"])
+router = APIRouter(prefix="/catalogos", tags=["Catálogos"])
 
 
 @router.get("", response_model=CatalogosOut)

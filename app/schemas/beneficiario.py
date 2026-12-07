@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models.enums import EstadoPersona, EstadoProceso
+from app.models.enums import EstadoPersona, EstadoProceso, Localidad
 
 CORREO = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 TIPOS = r"^(TI|CC|RC|CE|PPT|PA|OTRO)$"
@@ -11,6 +11,10 @@ TIPOS = r"^(TI|CC|RC|CE|PPT|PA|OTRO)$"
 class DatosPersona(BaseModel):
     direccion: str | None = Field(default=None, max_length=200)
     id_barrio: int | None = None
+    # El formulario manual envia la localidad y el nombre del barrio; el servicio
+    # los convierte en id_barrio (y crea el barrio si aun no esta en el catalogo)
+    localidad: Localidad | None = None
+    barrio: str | None = Field(default=None, max_length=120)
     correo: str | None = Field(default=None, max_length=150, pattern=CORREO)
     telefono: str | None = Field(default=None, max_length=30)
     estrato_socioeconomico: int | None = Field(default=None, ge=0, le=6)
