@@ -51,7 +51,7 @@ function Dato({ etiqueta, valor, ancho }) {
 }
 
 // Que deberia hacer el administrador con este beneficiario
-function SiguientePaso({ ficha, acudientes, cursos, menor, onCambiarEstado, irA }) {
+function SiguientePaso({ ficha, acudientes, cursos, menor, onCambiarEstado, irA, vincular }) {
   if (!ficha.autoriza_tratamiento_datos) {
     return (
       <Aviso tono="error" icono="alert" titulo="Sin autorización de tratamiento de datos">
@@ -74,7 +74,7 @@ function SiguientePaso({ ficha, acudientes, cursos, menor, onCambiarEstado, irA 
     return (
       <Aviso
         tono="alerta" icono="alert" titulo="Falta un acudiente"
-        accion={<button className="btn-suave" onClick={() => irA('acudientes')}>Vincular acudiente</button>}
+        accion={<button className="btn-suave" onClick={vincular}>Vincular acudiente</button>}
       >
         Es menor de edad: vincula un acudiente antes de decidir su admisión.
       </Aviso>
@@ -116,6 +116,8 @@ export default function BeneficiarioFicha() {
   const [enviando, setEnviando] = useState(false)
   const pestana = params.get('ver') || 'resumen'
   const irA = (id) => setParams(id === 'resumen' ? {} : { ver: id }, { replace: true })
+  // Lleva a la pestana de acudientes y abre de una vez la ventana para vincular uno
+  const vincular = () => setParams({ ver: 'acudientes', vincular: '1' }, { replace: true })
 
   const cargar = useCallback(async () => {
     try {
@@ -183,7 +185,7 @@ export default function BeneficiarioFicha() {
   // Por que no se puede pasar a un estado (las mismas reglas que valida el backend)
   const bloqueo = (s) => {
     if (s === 'admitido' && menor && acudientes.length === 0)
-      return { texto: 'Es menor de edad: primero vincula un acudiente.', ir: () => { setDialogo(false); irA('acudientes') }, accion: 'Vincular acudiente' }
+      return { texto: 'Es menor de edad: primero vincula un acudiente.', ir: () => { setDialogo(false); vincular() }, accion: 'Vincular acudiente' }
     if (s === 'matriculado' && cursos.length === 0)
       return { texto: 'Primero debe estar inscrito en al menos un curso.', a: '/cursos', accion: 'Ir a cursos' }
     return null
@@ -228,7 +230,7 @@ export default function BeneficiarioFicha() {
 
       <SiguientePaso
         ficha={ficha} acudientes={acudientes} cursos={cursos} menor={menor}
-        onCambiarEstado={abrirCambio} irA={irA}
+        onCambiarEstado={abrirCambio} irA={irA} vincular={vincular}
       />
 
       <Pestanas
@@ -295,7 +297,14 @@ export default function BeneficiarioFicha() {
         )}
 
         {pestana === 'acudientes' && (
-          <Acudientes documento={documento} lista={acudientes} onCambio={cargar} menor={menor} />
+          <Acudientes
+            documento={documento}
+            lista={acudientes}
+            onCambio={cargar}
+            menor={menor}
+            abrirVincular={params.get('vincular') === '1'}
+            onVincularAbierto={() => irA('acudientes')}
+          />
         )}
 
         {pestana === 'cursos' && <CursosDeBeneficiario cursos={cursos} estado={ficha.estado} />}

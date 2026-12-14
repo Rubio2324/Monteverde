@@ -1196,3 +1196,10 @@ a.documento:hover { background: rgb(var(--luz) / 0.12); }
 }
 .persona-enlace { display: block; font-weight: 700; color: var(--texto); text-decoration: none; }
 .persona-enlace:hover { color: var(--acento-texto); text-decoration: underline; }
+.acudiente-cab { grid-template-columns: auto 1fr auto auto; }
+.acudiente-hijos .badge { flex: none; }
+.parentescos { display: grid; gap: 8px; padding-top: 4px; }
+.parentesco-fila { display: grid; grid-template-columns: 1fr 170px; align-items: center; gap: 12px; }
+.parentesco-fila .celda-persona { min-width: 0; font-weight: 600; }
+.parentesco-fila .celda-persona > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 520px) { .parentesco-fila { grid-template-columns: 1fr; } }

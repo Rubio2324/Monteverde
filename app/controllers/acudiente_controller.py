@@ -3,10 +3,15 @@ from sqlalchemy.orm import Session
 
 from app.core.deps import get_db, requiere_roles
 from app.models import Usuario
-from app.schemas.vinculo import PaginaAcudientes
+from app.schemas.vinculo import AcudienteResumen, AcudienteUpdate, PaginaAcudientes, VinculoUpdate
 from app.services import vinculo_service as servicio
 
 router = APIRouter(prefix="/acudientes", tags=["Acudientes"])
+SoloAdmin = Depends(requiere_roles("Administrador"))
+
+
+def _ip(request: Request) -> str | None:
+    return request.client.host if request.client else None
 
 
 @router.get("", response_model=PaginaAcudientes)
@@ -21,3 +26,30 @@ def listar(
     """Acudientes con sus beneficiarios a cargo. Busca por documento o nombre del acudiente o de un hijo."""
     ip = request.client.host if request.client else None
     return servicio.listar_acudientes(db, admin, q, page, size, ip)
+
+
+@router.patch("/{documento}", response_model=AcudienteResumen)
+def actualizar(
+    documento: str,
+    datos: AcudienteUpdate,
+    request: Request,
+    admin: Usuario = SoloAdmin,
+    db: Session = Depends(get_db),
+):
+    """Edita los datos del acudiente (no su numero de documento)."""
+    return servicio.actualizar_acudiente(db, admin, documento, datos, _ip(request))
+
+
+@router.patch("/{documento}/beneficiarios/{documento_beneficiario}", response_model=AcudienteResumen)
+def cambiar_parentesco(
+    documento: str,
+    documento_beneficiario: str,
+    datos: VinculoUpdate,
+    request: Request,
+    admin: Usuario = SoloAdmin,
+    db: Session = Depends(get_db),
+):
+    """Cambia el parentesco del acudiente con uno de sus beneficiarios."""
+    return servicio.cambiar_parentesco(
+        db, admin, documento, documento_beneficiario, datos.vinculo, _ip(request)
+    )

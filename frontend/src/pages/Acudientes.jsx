@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
+import { TIPOS_ACUDIENTE, VINCULOS } from '../components/Acudientes'
 import Estado from '../components/Estado'
 import { Icono } from '../components/Iconos'
-import { Avatar, Titulo, Vacio } from '../components/UI'
+import { Avatar, Dialogo, Titulo, Vacio } from '../components/UI'
 
 const TAMANO = 24
 
@@ -26,17 +27,18 @@ function Hijo({ h }) {
         <span className="fila-texto">
           <strong>{h.nombres} {h.apellidos}</strong>
           <span>
-            {h.vinculo} · {h.tipo_identificacion} {h.numero_identificacion}
+            {h.tipo_identificacion} {h.numero_identificacion}
             {anios !== null && ` · ${anios} ${anios === 1 ? 'año' : 'años'}`}
           </span>
         </span>
+        <span className="badge b-sin" title="Parentesco del acudiente">{h.vinculo}</span>
         <Estado valor={h.estado} />
       </Link>
     </li>
   )
 }
 
-function TarjetaAcudiente({ a, i }) {
+function TarjetaAcudiente({ a, i, onEditar }) {
   const n = a.hijos.length
   return (
     <article className="glass acudiente-tarjeta aparecer" style={{ '--i': Math.min(i, 8) }}>
@@ -49,6 +51,9 @@ function TarjetaAcudiente({ a, i }) {
         <span className="acudiente-cuenta" title="Beneficiarios a cargo">
           <Icono nombre="users" /> {n}
         </span>
+        <button type="button" className="btn-icono" onClick={() => onEditar(a)} title="Editar acudiente" aria-label={`Editar a ${a.nombres} ${a.apellidos}`}>
+          <Icono nombre="lapiz" />
+        </button>
       </div>
 
       <div className="acudiente-contacto">
@@ -75,6 +80,139 @@ function TarjetaAcudiente({ a, i }) {
   )
 }
 
+const aTexto = (v) => v ?? ''
+const vacioANulo = (v) => (v.trim() === '' ? null : v.trim())
+
+// Edita los datos del acudiente y su parentesco con cada beneficiario
+function EditarAcudiente({ a, onCerrar, onGuardado }) {
+  const [f, setF] = useState(() => ({
+    tipo_identificacion: a.tipo_identificacion,
+    nombres: a.nombres,
+    apellidos: a.apellidos,
+    telefono: aTexto(a.telefono),
+    correo: aTexto(a.correo),
+    ocupacion: aTexto(a.ocupacion),
+  }))
+  const [vinculos, setVinculos] = useState(() =>
+    Object.fromEntries(a.hijos.map((h) => [h.numero_identificacion, h.vinculo])),
+  )
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const poner = (k) => (e) => setF({ ...f, [k]: e.target.value })
+
+  async function guardar(e) {
+    e.preventDefault()
+    setError('')
+    setEnviando(true)
+    try {
+      const datos = {
+        tipo_identificacion: f.tipo_identificacion,
+        nombres: f.nombres.trim(),
+        apellidos: f.apellidos.trim(),
+        telefono: vacioANulo(f.telefono),
+        correo: vacioANulo(f.correo),
+        ocupacion: vacioANulo(f.ocupacion),
+      }
+      // Solo se envia lo que cambio
+      const cambios = Object.fromEntries(
+        Object.entries(datos).filter(([k, v]) => (a[k] ?? null) !== v),
+      )
+      if (Object.keys(cambios).length) {
+        await api(`/acudientes/${a.numero_identificacion}`, { method: 'PATCH', body: cambios })
+      }
+      for (const h of a.hijos) {
+        const nuevo = vinculos[h.numero_identificacion]
+        if (nuevo !== h.vinculo) {
+          await api(`/acudientes/${a.numero_identificacion}/beneficiarios/${h.numero_identificacion}`, {
+            method: 'PATCH',
+            body: { vinculo: nuevo },
+          })
+        }
+      }
+      await onGuardado()
+      onCerrar()
+    } catch (err) {
+      setError(err.message)
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <Dialogo
+      abierto
+      titulo="Editar acudiente"
+      descripcion={`${a.tipo_identificacion} ${a.numero_identificacion}. El número de documento no se puede cambiar.`}
+      onCerrar={onCerrar}
+    >
+      <form className="dialogo-form" onSubmit={guardar}>
+        <div className="form-rejilla">
+          <label>
+            Tipo de documento
+            <select value={f.tipo_identificacion} onChange={poner('tipo_identificacion')}>
+              {TIPOS_ACUDIENTE.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+          <label>
+            Número de documento
+            <input value={a.numero_identificacion} disabled />
+          </label>
+          <label>
+            Nombres
+            <input value={f.nombres} onChange={poner('nombres')} maxLength={120} required />
+          </label>
+          <label>
+            Apellidos
+            <input value={f.apellidos} onChange={poner('apellidos')} maxLength={120} required />
+          </label>
+          <label>
+            Teléfono
+            <input value={f.telefono} onChange={poner('telefono')} maxLength={30} inputMode="tel" />
+          </label>
+          <label>
+            Correo
+            <input type="email" value={f.correo} onChange={poner('correo')} maxLength={150} />
+          </label>
+          <label className="campo-ancho">
+            Ocupación
+            <input value={f.ocupacion} onChange={poner('ocupacion')} maxLength={120} />
+          </label>
+        </div>
+
+        {a.hijos.length > 0 && (
+          <div className="parentescos">
+            <span className="acudiente-hijos-titulo">Parentesco con cada beneficiario</span>
+            {a.hijos.map((h) => {
+              const actual = vinculos[h.numero_identificacion]
+              const opciones = VINCULOS.includes(actual) ? VINCULOS : [actual, ...VINCULOS]
+              return (
+                <label key={h.numero_identificacion} className="parentesco-fila">
+                  <span className="celda-persona">
+                    <Avatar nombres={h.nombres} apellidos={h.apellidos} />
+                    <span>{h.nombres} {h.apellidos}</span>
+                  </span>
+                  <select
+                    value={actual}
+                    onChange={(e) => setVinculos({ ...vinculos, [h.numero_identificacion]: e.target.value })}
+                    aria-label={`Parentesco con ${h.nombres} ${h.apellidos}`}
+                  >
+                    {opciones.map((v) => <option key={v} value={v}>{v}</option>)}
+                  </select>
+                </label>
+              )
+            })}
+          </div>
+        )}
+
+        {error && <div className="alerta" role="alert">{error}</div>}
+        <div className="form-pie">
+          <button type="button" className="btn-suave" onClick={onCerrar}>Cancelar</button>
+          <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar cambios'}</button>
+        </div>
+      </form>
+    </Dialogo>
+  )
+}
+
 export default function Acudientes() {
   const [params, setParams] = useSearchParams()
   const [texto, setTexto] = useState(params.get('q') ?? '')
@@ -82,6 +220,7 @@ export default function Acudientes() {
   const [page, setPage] = useState(1)
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
+  const [editando, setEditando] = useState(null)
 
   // Espera a que el usuario deje de escribir antes de consultar
   useEffect(() => {
@@ -95,18 +234,22 @@ export default function Acudientes() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [texto])
 
-  useEffect(() => {
-    let vigente = true
+  const cargar = useCallback(() => {
     const consulta = new URLSearchParams({ page, size: TAMANO })
     if (busqueda) consulta.set('q', busqueda)
+    return api(`/acudientes?${consulta}`)
+  }, [busqueda, page])
+
+  useEffect(() => {
+    let vigente = true
     setError('')
-    api(`/acudientes?${consulta}`)
+    cargar()
       .then((d) => vigente && setDatos(d))
       .catch((e) => vigente && setError(e.message))
     return () => {
       vigente = false
     }
-  }, [busqueda, page])
+  }, [cargar])
 
   const paginas = datos ? Math.max(1, Math.ceil(datos.total / datos.size)) : 1
   const total = datos?.total ?? 0
@@ -156,7 +299,9 @@ export default function Acudientes() {
       {datos && datos.items.length > 0 && (
         <>
           <div className="acudientes-rejilla">
-            {datos.items.map((a, i) => <TarjetaAcudiente key={a.numero_identificacion} a={a} i={i} />)}
+            {datos.items.map((a, i) => (
+              <TarjetaAcudiente key={a.numero_identificacion} a={a} i={i} onEditar={setEditando} />
+            ))}
           </div>
           {paginas > 1 && (
             <div className="paginacion glass">
@@ -168,6 +313,13 @@ export default function Acudientes() {
             </div>
           )}
         </>
+      )}
+      {editando && (
+        <EditarAcudiente
+          a={editando}
+          onCerrar={() => setEditando(null)}
+          onGuardado={async () => setDatos(await cargar())}
+        />
       )}
     </>
   )

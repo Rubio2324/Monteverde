@@ -58,3 +58,17 @@ class PaginaAcudientes(BaseModel):
     page: int
     size: int
     items: list[AcudienteResumen]
+
+
+class AcudienteUpdate(BaseModel):
+    """Datos editables del acudiente; el numero de documento no cambia (es la llave)."""
+    tipo_identificacion: str | None = Field(default=None, pattern=TIPOS)
+    nombres: str | None = Field(default=None, min_length=1, max_length=120)
+    apellidos: str | None = Field(default=None, min_length=1, max_length=120)
+    telefono: str | None = Field(default=None, max_length=30)
+    correo: str | None = Field(default=None, max_length=150, pattern=CORREO)
+    ocupacion: str | None = Field(default=None, max_length=120)
+
+
+class VinculoUpdate(BaseModel):
+    vinculo: str = Field(min_length=1, max_length=50)

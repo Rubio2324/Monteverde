@@ -126,3 +126,16 @@ def eliminar(db: Session, id_acudiente: str, documento_persona: str) -> None:
         )
     )
     db.flush()
+
+
+def obtener(db: Session, documento: str):
+    """(Acudiente, Usuario) o None."""
+    return db.execute(
+        select(Acudiente, Usuario)
+        .join(Usuario, Usuario.numero_identificacion == Acudiente.numero_identificacion)
+        .where(Acudiente.numero_identificacion == documento)
+    ).first()
+
+
+def obtener_vinculo(db: Session, id_acudiente: str, documento_persona: str):
+    return db.get(AcudientePersona, (id_acudiente, documento_persona))

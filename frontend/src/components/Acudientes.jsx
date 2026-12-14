@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { Icono } from './Iconos'
 import { Avatar, Dialogo, Vacio } from './UI'
 import { Link } from 'react-router-dom'
 
-const VINCULOS = ['Madre', 'Padre', 'Abuela', 'Abuelo', 'Tía', 'Tío', 'Hermana', 'Hermano', 'Tutor legal', 'Otro']
-const TIPOS = ['CC', 'CE', 'PPT', 'PA', 'TI', 'OTRO']
+export const VINCULOS = ['Madre', 'Padre', 'Abuela', 'Abuelo', 'Tía', 'Tío', 'Hermana', 'Hermano', 'Tutor legal', 'Otro']
+export const TIPOS_ACUDIENTE = ['CC', 'CE', 'PPT', 'PA', 'TI', 'OTRO']
 const VACIO = {
   numero_identificacion: '',
   tipo_identificacion: 'CC',
@@ -17,8 +17,16 @@ const VACIO = {
   ocupacion: '',
 }
 
-export default function Acudientes({ documento, lista, onCambio, menor }) {
+export default function Acudientes({ documento, lista, onCambio, menor, abrirVincular, onVincularAbierto }) {
   const [abierto, setAbierto] = useState(false)
+
+  // Los botones "Vincular acudiente" de los avisos llegan con ?vincular=1: abre la ventana
+  useEffect(() => {
+    if (!abrirVincular) return
+    setAbierto(true)
+    onVincularAbierto?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abrirVincular])
   const [f, setF] = useState(VACIO)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -139,7 +147,7 @@ export default function Acudientes({ documento, lista, onCambio, menor }) {
             <label>
               Tipo de documento
               <select value={f.tipo_identificacion} onChange={poner('tipo_identificacion')}>
-                {TIPOS.map((t) => <option key={t} value={t}>{t}</option>)}
+                {TIPOS_ACUDIENTE.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </label>
             <label className="campo-ancho">
