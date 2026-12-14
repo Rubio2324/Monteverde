@@ -200,6 +200,17 @@ def matricular(
         db, "MATRICULAR", "ok", admin.numero_identificacion,
         recurso=documento, ip=ip, detalle=f"curso {id_curso}: {curso.nombre}",
     )
+    # Un admitido que se inscribe en su primer curso pasa a Matriculado en la misma operacion
+    if estado == EstadoProceso.admitido:
+        personas.agregar_estado(
+            db, documento, EstadoProceso.matriculado,
+            f"Automatico al matricularlo en el curso {curso.nombre}",
+        )
+        bitacora.registrar(
+            db, "CAMBIAR_ESTADO", "ok", admin.numero_identificacion,
+            recurso=documento, ip=ip,
+            detalle=f"admitido a matriculado (automatico al matricular en el curso {id_curso})",
+        )
     _guardar(db)
     return _matricula(repo.matricula_detalle(db, id_matricula))
 

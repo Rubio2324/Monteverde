@@ -22,7 +22,7 @@ const TRANSICIONES = {
 
 const DESCRIPCION_ESTADO = {
   aspirante: 'Vuelve a quedar en evaluación.',
-  admitido: 'Cumple los requisitos y puede matricularse en cursos.',
+  admitido: 'Cumple los requisitos. Al matricularlo en un curso pasa solo a Matriculado.',
   no_admitido: 'No continúa en el proceso por ahora.',
   matriculado: 'Ya está inscrito y asistiendo a cursos.',
   egresado: 'Terminó el programa.',
@@ -104,7 +104,7 @@ function SiguientePaso({ ficha, acudientes, cursos, menor, onCambiarEstado, irA,
     return (
       <Aviso tono="info" icono="book" titulo="Siguiente paso: matricular en un curso"
         accion={<Link to="/cursos" className="btn">Ver cursos</Link>}>
-        Ya fue admitido. Abre el curso que le corresponde y matricúlalo.
+        Ya fue admitido. Abre el curso que le corresponde y matricúlalo; su estado pasará a Matriculado.
       </Aviso>
     )
   }

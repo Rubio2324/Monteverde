@@ -64,6 +64,10 @@ export default function CursoDetalle() {
         method: 'POST',
         body: { numero_identificacion_persona: documento },
       })
+      // Si estaba Admitido, el sistema lo pasa a Matriculado
+      setResultados((lista) =>
+        lista.map((b) => (b.numero_identificacion === documento ? { ...b, estado: 'matriculado' } : b)),
+      )
       await cargar()
       recargarResumen()
     } catch (err) {
