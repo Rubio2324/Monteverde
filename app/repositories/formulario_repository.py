@@ -42,3 +42,25 @@ def listar(db: Session, estado: str | None, page: int, size: int):
 
 def obtener(db: Session, id_inscripcion: int) -> Inscripcion | None:
     return db.get(Inscripcion, id_inscripcion)
+
+
+PENDIENTES = ("revision", "error")
+
+
+def pendientes_de(db: Session, documento: str) -> list[Inscripcion]:
+    """Respuestas en revision o con error que corresponden a ese documento."""
+    return list(
+        db.scalars(
+            select(Inscripcion).where(
+                Inscripcion.numero_identificacion == documento,
+                Inscripcion.estado_procesamiento.in_(PENDIENTES),
+            )
+        )
+    )
+
+
+def marcar_atendida(registro: Inscripcion, como: str) -> None:
+    """Deja la respuesta como procesada conservando el motivo por el que se reviso."""
+    motivo = registro.error
+    registro.estado_procesamiento = "procesada"
+    registro.error = f"{como}. Motivo original: {motivo}" if motivo else como

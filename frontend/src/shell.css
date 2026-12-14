@@ -1176,7 +1176,7 @@ a.documento:hover { background: rgb(var(--luz) / 0.12); }
 .acudiente-cab .avatar { width: 44px; height: 44px; font-size: 0.95rem; }
 .acudiente-nombre { display: grid; min-width: 0; line-height: 1.3; }
 .acudiente-nombre strong { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.acudiente-nombre span { font-size: 0.8rem; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acudiente-nombre > span:last-child { font-size: 0.8rem; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .acudiente-cuenta {
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
   font-size: 0.82rem; font-weight: 700; background: var(--acento-suave); color: var(--acento-texto);
@@ -1203,3 +1203,13 @@ a.documento:hover { background: rgb(var(--luz) / 0.12); }
 .parentesco-fila .celda-persona { min-width: 0; font-weight: 600; }
 .parentesco-fila .celda-persona > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 520px) { .parentesco-fila { grid-template-columns: 1fr; } }
+.acudiente-nombre { gap: 3px; }
+.acudiente-parentescos { display: flex; flex-wrap: wrap; gap: 4px; }
+.acudiente-parentescos .badge { font-size: 0.72rem; }
+.dato-titulo { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tenue); }
+.persona-existente {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; text-decoration: none; color: var(--texto);
+  background: rgb(var(--luz) / 0.05); border: 1px solid rgb(var(--luz) / 0.1); transition: background 0.2s;
+}
+.persona-existente:hover { background: rgb(var(--luz) / 0.09); }
+a.btn-suave, a.btn { text-decoration: none; }

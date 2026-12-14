@@ -119,7 +119,20 @@ def _procesar(db: Session, d: dict, avisos: list[str]) -> tuple[str, list[str]]:
     existente = personas.obtener_usuario(db, documento)
     persona = personas.obtener_persona(db, documento)
     if es_nuevo and existente is not None:
-        raise EnRevision("Se marco como nuevo, pero el documento ya existe en el sistema")
+        mismo = (
+            persona is not None
+            and _mismo_nombre(existente, nombres, apellidos)
+            and persona.fecha_nacimiento == nacimiento
+        )
+        if mismo:
+            # Ya estaba registrado (por ejemplo, lo registraron a mano antes de que
+            # llegara la respuesta): no hay nada que revisar ni se modifica nada
+            avisos.append("Ya estaba registrado con los mismos datos; no se modifico nada")
+            return documento, []
+        raise EnRevision(
+            "Se marco como nuevo, pero el documento ya existe con otro nombre "
+            "o fecha de nacimiento"
+        )
     if not es_nuevo:
         if existente is None or persona is None:
             raise EnRevision("Se marco como antiguo, pero el documento no existe")
@@ -348,6 +361,42 @@ def detalle(db: Session, admin_documento: str, id_inscripcion: int, ip):
         raise NoEncontrado("Inscripcion no encontrada")
     bitacora.registrar(
         db, "CONSULTAR_INSCRIPCION", "ok", admin_documento,
+        recurso=f"inscripcion:{id_inscripcion}", ip=ip,
+    )
+    db.commit()
+    beneficiario = None
+    fila = personas.obtener(db, registro.numero_identificacion) if registro.numero_identificacion else None
+    if fila is not None:
+        _, usuario, estado = fila
+        beneficiario = {
+            "numero_identificacion": usuario.numero_identificacion,
+            "nombres": usuario.nombres,
+            "apellidos": usuario.apellidos,
+            "estado": estado.value if hasattr(estado, "value") else estado,
+        }
+    return {
+        "id": registro.id,
+        "id_respuesta": registro.id_respuesta,
+        "fecha_respuesta": registro.fecha_respuesta,
+        "estado_procesamiento": registro.estado_procesamiento,
+        "error": registro.error,
+        "numero_identificacion": registro.numero_identificacion,
+        "fecha_importacion": registro.fecha_importacion,
+        "datos": registro.datos,
+        "beneficiario": beneficiario,
+    }
+
+
+def atender(db: Session, admin_documento: str, id_inscripcion: int, ip):
+    """El administrador reviso el caso (p. ej. desde la ficha) y lo da por resuelto."""
+    registro = formularios.obtener(db, id_inscripcion)
+    if registro is None:
+        raise NoEncontrado("Inscripcion no encontrada")
+    if registro.estado_procesamiento not in formularios.PENDIENTES:
+        raise ReglaNegocio("Solo se atienden inscripciones en revision o con error")
+    formularios.marcar_atendida(registro, "Atendida por el administrador")
+    bitacora.registrar(
+        db, "ATENDER_INSCRIPCION", "ok", admin_documento,
         recurso=f"inscripcion:{id_inscripcion}", ip=ip,
     )
     db.commit()

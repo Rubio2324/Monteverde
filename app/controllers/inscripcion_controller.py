@@ -54,3 +54,14 @@ def descartar(
     db: Session = Depends(get_db),
 ):
     return servicio.descartar(db, admin.numero_identificacion, id_inscripcion, _ip(request))
+
+
+@router.patch("/{id_inscripcion}/atender", response_model=InscripcionItem)
+def atender(
+    id_inscripcion: int,
+    request: Request,
+    admin: Usuario = SoloAdmin,
+    db: Session = Depends(get_db),
+):
+    """Marca como atendida una respuesta en revision o con error (queda procesada)."""
+    return servicio.atender(db, admin.numero_identificacion, id_inscripcion, _ip(request))

@@ -7,6 +7,7 @@ from app.core.errors import Conflicto, NoEncontrado, ReglaNegocio
 from app.models import Persona, Usuario
 from app.models.enums import EstadoProceso
 from app.repositories import catalogo_repository as catalogos
+from app.repositories import formulario_repository as formularios
 from app.repositories import persona_repository as repo
 from app.schemas.beneficiario import BeneficiarioCreate, BeneficiarioUpdate
 from app.services import auditoria_service as bitacora
@@ -143,6 +144,13 @@ def registrar(db: Session, admin: Usuario, datos: BeneficiarioCreate, ip):
         db, "CREAR_BENEFICIARIO", "ok", admin.numero_identificacion,
         recurso=datos.numero_identificacion, ip=ip,
     )
+    # Si habia respuestas del formulario esperando por este documento, quedan atendidas
+    for pendiente in formularios.pendientes_de(db, datos.numero_identificacion):
+        formularios.marcar_atendida(pendiente, "Resuelta al registrar el beneficiario manualmente")
+        bitacora.registrar(
+            db, "ATENDER_INSCRIPCION", "ok", admin.numero_identificacion,
+            recurso=f"inscripcion:{pendiente.id}", ip=ip, detalle="automatica al registrar",
+        )
     _guardar(db)
     return _ficha_de(db, datos.numero_identificacion)
 

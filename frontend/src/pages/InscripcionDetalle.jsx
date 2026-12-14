@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
+import Estado from '../components/Estado'
 import EstadoInscripcion from '../components/EstadoInscripcion'
 import { useResumen } from '../resumen'
 import { fechaHora } from '../util'
-import { Titulo } from '../components/UI'
+import { Avatar, Titulo } from '../components/UI'
 
 const DESCARTABLES = ['revision', 'error']
 
@@ -35,11 +36,12 @@ export default function InscripcionDetalle() {
     cargar()
   }, [cargar])
 
-  async function descartar() {
+  // accion: 'descartar' (no aplica) o 'atender' (ya se resolvio el caso)
+  async function cerrar(accion) {
     setMensaje('')
     setEnviando(true)
     try {
-      await api(`/inscripciones/${id}/descartar`, { method: 'PATCH' })
+      await api(`/inscripciones/${id}/${accion}`, { method: 'PATCH' })
       await cargar()
       recargarResumen()
     } catch (e) {
@@ -60,9 +62,8 @@ export default function InscripcionDetalle() {
 
   const procesada = ins.estado_procesamiento === 'procesada'
   const descartable = DESCARTABLES.includes(ins.estado_procesamiento)
-  // En revision el beneficiario puede existir (documento repetido, antiguo que no
-  // coincide o acudiente con otro nombre); si no existe, la ficha lo informa
-  const conFicha = ins.numero_identificacion && ['procesada', 'revision'].includes(ins.estado_procesamiento)
+  // El backend dice si ya hay un beneficiario con el documento de la respuesta
+  const existente = ins.beneficiario
 
   return (
     <>
@@ -77,8 +78,8 @@ export default function InscripcionDetalle() {
         </div>
         <div className="acciones">
           <EstadoInscripcion valor={ins.estado_procesamiento} />
-          {conFicha && (
-            <Link to={`/beneficiarios/${ins.numero_identificacion}`} className="btn-suave">Ver beneficiario</Link>
+          {existente && (
+            <Link to={`/beneficiarios/${existente.numero_identificacion}`} className="btn-suave">Ver beneficiario</Link>
           )}
         </div>
       </section>
@@ -101,16 +102,42 @@ export default function InscripcionDetalle() {
             </div>
           </div>
 
-          {descartable && (
+          {descartable && existente && (
+            <div className="mini-form">
+              <span className="dato-titulo">Ya registrado con este documento</span>
+              <Link to={`/beneficiarios/${existente.numero_identificacion}`} className="persona-existente">
+                <Avatar nombres={existente.nombres} apellidos={existente.apellidos} />
+                <span className="fila-texto">
+                  <strong>{existente.nombres} {existente.apellidos}</strong>
+                  <span>{existente.numero_identificacion}</span>
+                </span>
+                <Estado valor={existente.estado} />
+              </Link>
+              <p className="tenue pequeno">
+                Revisa en su ficha que sea la misma persona y corrige lo que haga falta. Cuando
+                termines, marca esta respuesta como atendida para que deje de pedir revisión.
+              </p>
+              <div className="fila-acciones">
+                <Link to={`/beneficiarios/${existente.numero_identificacion}`} className="btn-suave">Ir a la ficha</Link>
+                <button className="btn" onClick={() => cerrar('atender')} disabled={enviando}>
+                  {enviando ? 'Guardando…' : 'Marcar como atendida'}
+                </button>
+                <button className="btn-suave peligro" onClick={() => cerrar('descartar')} disabled={enviando}>
+                  Descartar
+                </button>
+              </div>
+            </div>
+          )}
+          {descartable && !existente && (
             <div className="mini-form">
               <p className="tenue pequeno">
-                Revise el caso desde la ficha del beneficiario (corrija sus datos o vincule el
-                acudiente) o registrelo si no existe. Luego descarte esta respuesta para dejar
-                constancia de que fue atendida.
+                No hay ningún beneficiario con este documento. Si la respuesta es válida, regístralo:
+                al guardarlo con el documento {ins.numero_identificacion || 'de la respuesta'}, esta
+                respuesta queda atendida automáticamente. Si no aplica, descártala.
               </p>
               <div className="fila-acciones">
                 <Link to="/beneficiarios/nuevo" className="btn-suave">Registrar beneficiario</Link>
-                <button className="btn-suave peligro" onClick={descartar} disabled={enviando}>
+                <button className="btn-suave peligro" onClick={() => cerrar('descartar')} disabled={enviando}>
                   {enviando ? 'Descartando…' : 'Descartar respuesta'}
                 </button>
               </div>

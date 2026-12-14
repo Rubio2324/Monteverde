@@ -15,8 +15,17 @@ class InscripcionItem(BaseModel):
     fecha_importacion: datetime
 
 
+class BeneficiarioDeInscripcion(BaseModel):
+    numero_identificacion: str
+    nombres: str
+    apellidos: str
+    estado: str | None
+
+
 class InscripcionDetalle(InscripcionItem):
     datos: dict
+    # Beneficiario que ya existe con el documento de la respuesta (si hay uno)
+    beneficiario: BeneficiarioDeInscripcion | None = None
 
 
 class PaginaInscripciones(BaseModel):

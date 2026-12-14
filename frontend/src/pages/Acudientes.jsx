@@ -31,7 +31,6 @@ function Hijo({ h }) {
             {anios !== null && ` · ${anios} ${anios === 1 ? 'año' : 'años'}`}
           </span>
         </span>
-        <span className="badge b-sin" title="Parentesco del acudiente">{h.vinculo}</span>
         <Estado valor={h.estado} />
       </Link>
     </li>
@@ -40,12 +39,23 @@ function Hijo({ h }) {
 
 function TarjetaAcudiente({ a, i, onEditar }) {
   const n = a.hijos.length
+  // Parentesco bajo el nombre (como en la ficha). Si no es el mismo con todos sus
+  // beneficiarios, se indica con quien: "Madre de Camila", "Tía de Juan"
+  const distintos = [...new Set(a.hijos.map((h) => h.vinculo))]
+  const parentescos = distintos.length <= 1
+    ? distintos
+    : a.hijos.map((h) => `${h.vinculo} de ${h.nombres.split(' ')[0]}`)
   return (
     <article className="glass acudiente-tarjeta aparecer" style={{ '--i': Math.min(i, 8) }}>
       <div className="acudiente-cab">
         <Avatar nombres={a.nombres} apellidos={a.apellidos} />
         <div className="acudiente-nombre">
           <strong>{a.nombres} {a.apellidos}</strong>
+          {parentescos.length > 0 && (
+            <span className="acudiente-parentescos">
+              {parentescos.map((p) => <span key={p} className="badge b-sin">{p}</span>)}
+            </span>
+          )}
           <span>{a.tipo_identificacion} {a.numero_identificacion}{a.ocupacion ? ` · ${a.ocupacion}` : ''}</span>
         </div>
         <span className="acudiente-cuenta" title="Beneficiarios a cargo">
