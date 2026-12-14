@@ -6,6 +6,7 @@ from app.models import Usuario
 from app.schemas.academico import (
     CursoCreate,
     CursoOut,
+    CursosDisponibles,
     CursoUpdate,
     MatriculaCreate,
     MatriculaOut,
@@ -105,3 +106,13 @@ def cursos_del_beneficiario(
     db: Session = Depends(get_db),
 ):
     return servicio.cursos_de_beneficiario(db, admin, documento, _ip(request))
+
+
+@router.get("/beneficiarios/{documento}/cursos-disponibles", response_model=CursosDisponibles)
+def cursos_disponibles(
+    documento: str,
+    request: Request,
+    admin: Usuario = SoloAdmin,
+    db: Session = Depends(get_db),
+):
+    return servicio.cursos_disponibles(db, admin, documento, _ip(request))

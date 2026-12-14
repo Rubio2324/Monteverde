@@ -81,6 +81,8 @@ class BeneficiarioItem(BaseModel):
     apellidos: str
     grado: str | None
     estado: EstadoProceso | None
+    acudientes: int = 0
+    cursos: int = 0
 
 
 class Pagina(BaseModel):

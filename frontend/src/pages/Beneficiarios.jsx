@@ -99,6 +99,8 @@ export default function Beneficiarios() {
               <th>Nombre</th>
               <th>Documento</th>
               <th>Grado</th>
+              <th className="col-conteo">Acudientes</th>
+              <th className="col-conteo">Cursos</th>
               <th>Estado</th>
             </tr>
           </thead>
@@ -113,6 +115,16 @@ export default function Beneficiarios() {
                 </td>
                 <td className="doc">{b.tipo_identificacion} {b.numero_identificacion}</td>
                 <td>{b.grado || '—'}</td>
+                <td className="col-conteo">
+                  <span className={`celda-conteo${b.acudientes ? '' : ' cero'}`} title={`${b.acudientes} acudiente${b.acudientes === 1 ? '' : 's'}`}>
+                    <Icono nombre="familia" /> {b.acudientes}
+                  </span>
+                </td>
+                <td className="col-conteo">
+                  <span className={`celda-conteo${b.cursos ? '' : ' cero'}`} title={`Matriculado en ${b.cursos} curso${b.cursos === 1 ? '' : 's'}`}>
+                    <Icono nombre="book" /> {b.cursos}
+                  </span>
+                </td>
                 <td><Estado valor={b.estado} /></td>
               </tr>
             ))}

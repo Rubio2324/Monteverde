@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Icono } from './Iconos'
 import { Vacio } from './UI'
 
-export default function CursosDeBeneficiario({ cursos, estado }) {
+export default function CursosDeBeneficiario({ cursos, estado, onMatricular }) {
   const puede = ['admitido', 'matriculado'].includes(estado)
   return (
     <section className="glass seccion">
@@ -12,9 +12,9 @@ export default function CursosDeBeneficiario({ cursos, estado }) {
           <p className="tenue pequeno">Matrículas y resultados</p>
         </div>
         {puede && (
-          <Link to="/cursos" className="btn-suave">
+          <button type="button" className="btn-suave" onClick={onMatricular}>
             <Icono nombre="book" /> Matricular en un curso
-          </Link>
+          </button>
         )}
       </div>
       {cursos.length === 0 ? (
@@ -23,11 +23,11 @@ export default function CursosDeBeneficiario({ cursos, estado }) {
           titulo="No está matriculado en ningún curso"
           texto={
             puede
-              ? 'Abre el curso y búscalo por nombre o documento para matricularlo.'
+              ? 'Elige uno de los cursos de su programa para matricularlo.'
               : 'Primero debe estar Admitido. Cambia su estado desde el encabezado de la ficha.'
           }
-          accion={puede ? 'Ver cursos' : undefined}
-          a={puede ? '/cursos' : undefined}
+          accion={puede ? 'Ver cursos disponibles' : undefined}
+          onAccion={puede ? onMatricular : undefined}
         />
       ) : (
         <ul className="filas">

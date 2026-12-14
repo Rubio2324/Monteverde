@@ -76,6 +76,7 @@ def _guardar(db: Session) -> None:
 
 def listar(db: Session, admin: Usuario, q, estado, id_programa, page, size, ip):
     total, filas = repo.listar(db, q, estado, id_programa, page, size)
+    conteos = repo.conteos(db, [u.numero_identificacion for _, u, _ in filas])
     items = [
         {
             "numero_identificacion": u.numero_identificacion,
@@ -84,6 +85,8 @@ def listar(db: Session, admin: Usuario, q, estado, id_programa, page, size, ip):
             "apellidos": u.apellidos,
             "grado": p.grado,
             "estado": e,
+            "acudientes": conteos[u.numero_identificacion][0],
+            "cursos": conteos[u.numero_identificacion][1],
         }
         for p, u, e in filas
     ]

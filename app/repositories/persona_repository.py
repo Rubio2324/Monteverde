@@ -75,6 +75,27 @@ def listar(db: Session, q, estado, id_programa, page: int, size: int):
     return total or 0, db.execute(consulta).all()
 
 
+def conteos(db: Session, documentos: list[str]) -> dict[str, tuple[int, int]]:
+    """Por beneficiario: (acudientes vinculados, cursos matriculados)."""
+    if not documentos:
+        return {}
+    acudientes = dict(
+        db.execute(
+            select(AcudientePersona.numero_identificacion_persona, func.count())
+            .where(AcudientePersona.numero_identificacion_persona.in_(documentos))
+            .group_by(AcudientePersona.numero_identificacion_persona)
+        ).all()
+    )
+    cursos = dict(
+        db.execute(
+            select(CursoPersona.numero_identificacion_persona, func.count())
+            .where(CursoPersona.numero_identificacion_persona.in_(documentos))
+            .group_by(CursoPersona.numero_identificacion_persona)
+        ).all()
+    )
+    return {d: (acudientes.get(d, 0), cursos.get(d, 0)) for d in documentos}
+
+
 def obtener(db: Session, documento: str):
     consulta = (
         select(Persona, Usuario, _estado_vigente().label("estado"))

@@ -4,6 +4,7 @@ import { api } from '../api'
 import { nombreDe, useCatalogos } from '../catalogos'
 import Acudientes from '../components/Acudientes'
 import CursosDeBeneficiario from '../components/CursosDeBeneficiario'
+import MatricularCursos from '../components/MatricularCursos'
 import Estado, { ETIQUETAS } from '../components/Estado'
 import { Icono } from '../components/Iconos'
 import { Avatar, Aviso, Dialogo, Pestanas, Titulo } from '../components/UI'
@@ -52,7 +53,7 @@ function Dato({ etiqueta, valor, ancho }) {
 }
 
 // Que deberia hacer el administrador con este beneficiario
-function SiguientePaso({ ficha, acudientes, cursos, menor, onCambiarEstado, irA, vincular }) {
+function SiguientePaso({ ficha, acudientes, cursos, menor, onCambiarEstado, irA, vincular, matricular }) {
   if (!ficha.autoriza_tratamiento_datos) {
     return (
       <Aviso tono="error" icono="alert" titulo="Sin autorización de tratamiento de datos">
@@ -76,7 +77,7 @@ function SiguientePaso({ ficha, acudientes, cursos, menor, onCambiarEstado, irA,
     return (
       <Aviso
         tono="alerta" icono="alert" titulo="Está como Matriculado, pero no tiene cursos"
-        accion={<Link to="/cursos" className="btn-suave">Matricular en un curso</Link>}
+        accion={<button className="btn-suave" onClick={matricular}>Matricular en un curso</button>}
       >
         Matricúlalo en el curso que le corresponde para que su estado sea coherente.
       </Aviso>
@@ -103,8 +104,8 @@ function SiguientePaso({ ficha, acudientes, cursos, menor, onCambiarEstado, irA,
   if (estado === 'admitido' && cursos.length === 0) {
     return (
       <Aviso tono="info" icono="book" titulo="Siguiente paso: matricular en un curso"
-        accion={<Link to="/cursos" className="btn">Ver cursos</Link>}>
-        Ya fue admitido. Abre el curso que le corresponde y matricúlalo; su estado pasará a Matriculado.
+        accion={<button className="btn" onClick={matricular}>Ver cursos</button>}>
+        Ya fue admitido. Elige el curso de su programa y matricúlalo; su estado pasará a Matriculado.
       </Aviso>
     )
   }
@@ -126,6 +127,7 @@ export default function BeneficiarioFicha() {
   const [obs, setObs] = useState('')
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [matriculando, setMatriculando] = useState(false)
   const pestana = params.get('ver') || 'resumen'
   const irA = (id) => setParams(id === 'resumen' ? {} : { ver: id }, { replace: true })
   // Lleva a la pestana de acudientes y abre de una vez la ventana para vincular uno
@@ -243,6 +245,7 @@ export default function BeneficiarioFicha() {
       <SiguientePaso
         ficha={ficha} acudientes={acudientes} cursos={cursos} menor={menor}
         onCambiarEstado={abrirCambio} irA={irA} vincular={vincular}
+        matricular={() => setMatriculando(true)}
       />
 
       <Pestanas
@@ -320,7 +323,19 @@ export default function BeneficiarioFicha() {
           />
         )}
 
-        {pestana === 'cursos' && <CursosDeBeneficiario cursos={cursos} estado={ficha.estado} />}
+        {pestana === 'cursos' && (
+          <CursosDeBeneficiario cursos={cursos} estado={ficha.estado} onMatricular={() => setMatriculando(true)} />
+        )}
+
+      <MatricularCursos
+        abierto={matriculando}
+        documento={documento}
+        onCerrar={() => setMatriculando(false)}
+        onCambio={() => {
+          cargar()
+          recargarResumen()
+        }}
+      />
 
         {pestana === 'historial' && (
           <section className="glass seccion">

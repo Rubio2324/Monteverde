@@ -1,4 +1,6 @@
-﻿from sqlalchemy.exc import IntegrityError
+﻿from datetime import date
+
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import Conflicto, NoEncontrado, ReglaNegocio
@@ -239,3 +241,32 @@ def cursos_de_beneficiario(
     )
     db.commit()
     return [_matricula(f) for f in filas]
+
+
+def cursos_disponibles(db: Session, admin: Usuario, documento: str, ip) -> dict:
+    """Cursos vigentes agrupados por programa; primero los programas del beneficiario."""
+    if personas.obtener_persona(db, documento) is None:
+        raise NoEncontrado("Beneficiario no encontrado")
+    propios = repo.programas_de_persona(db, documento)
+    inscritos = repo.cursos_de_persona(db, documento)
+    grupos: dict[int, dict] = {}
+    for fila in repo.cursos_vigentes(db, date.today()):
+        curso = _curso(fila)
+        grupo = grupos.setdefault(curso["id_programa"], {
+            "id_programa": curso["id_programa"],
+            "nombre": curso["programa"],
+            "propio": curso["id_programa"] in propios,
+            "cursos": [],
+        })
+        grupo["cursos"].append({**curso, "inscrito": curso["id_curso"] in inscritos})
+    bitacora.registrar(
+        db, "CONSULTAR_CURSOS_DISPONIBLES", "ok", admin.numero_identificacion,
+        recurso=documento, ip=ip,
+    )
+    db.commit()
+    programas = sorted(grupos.values(), key=lambda g: (not g["propio"], g["nombre"]))
+    return {
+        "estado": personas.estado_vigente_de(db, documento),
+        "tiene_programa": bool(propios),
+        "programas": programas,
+    }

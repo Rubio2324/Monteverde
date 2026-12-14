@@ -3,6 +3,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
+from app.models.enums import EstadoProceso
+
 # Sin tildes, como el resto de los datos del prototipo
 DIA = r"^(Lunes|Martes|Miercoles|Jueves|Viernes|Sabado|Domingo)$"
 DOC = r"^\d{5,15}$"
@@ -85,3 +87,20 @@ class MatriculaOut(BaseModel):
     numero_asistencias: int
     aprobo: bool | None
     nota_definitiva: Decimal | None
+
+
+class CursoDisponible(CursoOut):
+    inscrito: bool
+
+
+class ProgramaConCursos(BaseModel):
+    id_programa: int
+    nombre: str
+    propio: bool  # el beneficiario esta inscrito en este programa
+    cursos: list[CursoDisponible]
+
+
+class CursosDisponibles(BaseModel):
+    estado: EstadoProceso | None
+    tiene_programa: bool
+    programas: list[ProgramaConCursos]

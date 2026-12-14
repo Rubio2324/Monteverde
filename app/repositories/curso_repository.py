@@ -1,7 +1,7 @@
-﻿from sqlalchemy import func, select
+﻿from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Curso, CursoPersona, Profesor, Programa, Usuario
+from app.models import Curso, CursoPersona, Profesor, Programa, ProgramaPersona, Usuario
 
 
 def listar_programas(db: Session):
@@ -112,6 +112,35 @@ def matriculas_de_curso(db: Session, id_curso: int):
         .where(CursoPersona.id_curso == id_curso)
         .order_by(Usuario.apellidos, Usuario.nombres)
     ).all()
+
+
+def cursos_vigentes(db: Session, hoy):
+    """Cursos que no han terminado (sin fecha de fin o con fin desde hoy), por programa."""
+    return db.execute(
+        _consulta_cursos()
+        .where(or_(Curso.fecha_fin.is_(None), Curso.fecha_fin >= hoy))
+        .order_by(Programa.nombre, Curso.nombre)
+    ).all()
+
+
+def programas_de_persona(db: Session, documento: str) -> set[int]:
+    return set(
+        db.scalars(
+            select(ProgramaPersona.id_programa).where(
+                ProgramaPersona.numero_identificacion_persona == documento
+            )
+        )
+    )
+
+
+def cursos_de_persona(db: Session, documento: str) -> set[int]:
+    return set(
+        db.scalars(
+            select(CursoPersona.id_curso).where(
+                CursoPersona.numero_identificacion_persona == documento
+            )
+        )
+    )
 
 
 def matriculas_de_persona(db: Session, documento: str):

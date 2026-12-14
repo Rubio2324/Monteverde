@@ -1216,3 +1216,38 @@ a.btn-suave, a.btn { text-decoration: none; }
 .ayuda-campo { font-size: 0.76rem; font-weight: 500; color: var(--ambar, #fbbf24); }
 [data-tema='claro'] .ayuda-campo { color: #b45309; }
 .form-rejilla { align-items: start; }
+
+/* Conteos de acudientes y cursos en la tabla de beneficiarios */
+.tabla .col-conteo { text-align: center; white-space: nowrap; }
+.celda-conteo {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 44px; justify-content: center;
+  padding: 3px 10px; border-radius: 999px; font-weight: 600; font-variant-numeric: tabular-nums;
+  background: rgb(var(--luz) / 0.07); border: 1px solid rgb(var(--luz) / 0.1);
+}
+.celda-conteo svg { width: 15px; height: 15px; opacity: 0.75; }
+.celda-conteo.cero { color: var(--tenue); background: transparent; }
+
+/* Ventana para matricular desde la ficha */
+.grupos-cursos { display: grid; gap: 14px; max-height: min(52vh, 460px); overflow-y: auto; padding-right: 4px; }
+.grupo-programa h3 {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 4px; padding: 0 8px;
+  font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.grupo-programa h3 .tenue { margin-left: auto; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.pildora-programa {
+  padding: 2px 9px; border-radius: 999px; font-size: 0.7rem; text-transform: none; letter-spacing: 0;
+  color: var(--acento-texto); background: rgb(var(--luz) / 0.08); border: 1px solid rgb(var(--luz) / 0.14);
+}
+.grupo-programa .fila-estatica { background: rgb(var(--luz) / 0.04); margin-bottom: 4px; }
+.badge-icono { display: inline-flex; align-items: center; gap: 5px; }
+.badge-icono svg { width: 13px; height: 13px; }
+.aviso-programa { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.84rem; color: var(--ambar); }
+[data-tema='claro'] .aviso-programa { color: #b45309; }
+.aviso-programa svg { width: 16px; height: 16px; flex: none; }
+.aviso-exito {
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; font-size: 0.88rem;
+  color: #bbf7d0; background: rgba(74, 222, 128, 0.14); border: 1px solid rgba(74, 222, 128, 0.4);
+}
+[data-tema='claro'] .aviso-exito { color: #166534; }
+.aviso-exito svg { width: 16px; height: 16px; }
+.ver-otros { justify-self: start; }
