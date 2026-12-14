@@ -11,6 +11,7 @@ from app.repositories import formulario_repository as formularios
 from app.repositories import persona_repository as repo
 from app.schemas.beneficiario import BeneficiarioCreate, BeneficiarioUpdate
 from app.services import auditoria_service as bitacora
+from app.schemas.validadores import error_documento
 from app.services import coherencia
 
 E = EstadoProceso
@@ -228,6 +229,11 @@ def actualizar(db: Session, admin: Usuario, documento: str, datos: BeneficiarioU
         _nacimiento_valido(nacimiento)
     # Se valida el resultado final (lo que cambia + lo que ya tenia)
     final = lambda campo, actual: cambios[campo] if campo in cambios else actual
+    # Si cambia el tipo de documento, el numero actual debe cumplir la regla del nuevo tipo
+    if cambios.get("tipo_identificacion", usuario.tipo_identificacion) != usuario.tipo_identificacion:
+        mensaje = error_documento(cambios["tipo_identificacion"], documento)
+        if mensaje:
+            raise ReglaNegocio(mensaje)
     _coherente(
         final("tipo_identificacion", usuario.tipo_identificacion),
         final("fecha_nacimiento", persona.fecha_nacimiento),

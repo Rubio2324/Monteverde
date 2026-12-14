@@ -11,7 +11,7 @@ from app.adapters import formulario_mapeo as mapeo
 from app.adapters.google_forms_client import obtener_fuente
 from app.core.config import settings
 from app.core.errors import Conflicto, FuenteNoDisponible, NoEncontrado, ReglaNegocio
-from app.core.textos import normalizar, solo_digitos
+from app.core.textos import normalizar
 from app.db.session import engine
 from app.models import Usuario
 from app.repositories import acudiente_repository as acudientes_repo
@@ -19,12 +19,17 @@ from app.repositories import catalogo_repository as catalogos
 from app.repositories import formulario_repository as formularios
 from app.repositories import persona_repository as personas
 from app.repositories import vinculo_repository as vinculos
-from app.schemas.validadores import limpiar_telefono
+from app.schemas.validadores import (
+    DOCUMENTO_GENERAL,
+    error_documento,
+    limpiar_documento,
+    limpiar_telefono,
+)
 from app.services import auditoria_service as bitacora
 from app.services import coherencia
 from app.services.beneficiario_service import _es_menor
 
-DOC = re.compile(r"^\d{5,15}$")
+DOC = re.compile(DOCUMENTO_GENERAL)  # forma general; la regla por tipo es error_documento
 log = logging.getLogger("monteverde.importacion")
 
 # Clave del bloqueo de PostgreSQL que evita dos importaciones simultaneas
@@ -88,11 +93,15 @@ def _acudiente(
     """Crea o reutiliza el acudiente y lo vincula. Devuelve True si quedo vinculado."""
     nombres = d.get(f"{clave}_nombres")
     apellidos = d.get(f"{clave}_apellidos")
-    documento = solo_digitos(d.get(f"{clave}_documento"))
+    documento = limpiar_documento(d.get(f"{clave}_documento"))
     if not nombres and not apellidos and not documento:
         return False
-    if not nombres or not apellidos or not DOC.match(documento):
-        avisos.append(f"{etiqueta}: faltan nombres, apellidos o documento valido; no se vinculo")
+    if not nombres or not apellidos:
+        avisos.append(f"{etiqueta}: faltan nombres o apellidos; no se vinculo")
+        return False
+    mensaje = error_documento(mapeo.tipo_documento(d.get(f"{clave}_tipo_documento")), documento)
+    if mensaje:
+        avisos.append(f"{etiqueta}: documento inválido ({mensaje}); no se vinculo")
         return False
     if documento == documento_persona:
         avisos.append(f"{etiqueta}: el documento coincide con el del aspirante; no se vinculo")
@@ -138,7 +147,7 @@ def _documento_repetido(db: Session, d: dict) -> Usuario | None:
     """
     if not normalizar(d.get("tipo_registro")).startswith("nuevo"):
         return None
-    documento = solo_digitos(d.get("documento"))
+    documento = limpiar_documento(d.get("documento"))
     if not DOC.match(documento) or personas.obtener_persona(db, documento) is None:
         return None
     return personas.obtener_usuario(db, documento)
@@ -155,9 +164,10 @@ def _procesar(db: Session, d: dict, avisos: list[str]) -> tuple[str, list[str]]:
         es_nuevo = False
     else:
         raise ReglaNegocio("Tipo de registro no reconocido (nuevo o antiguo)")
-    documento = solo_digitos(d.get("documento"))
-    if not DOC.match(documento):
-        raise ReglaNegocio("Documento de identidad invalido")
+    documento = limpiar_documento(d.get("documento"))
+    mensaje = error_documento(mapeo.tipo_documento(d.get("tipo_documento")), documento)
+    if mensaje:
+        raise ReglaNegocio(f"Documento de identidad inválido: {mensaje}")
     nombres, apellidos = d.get("nombres"), d.get("apellidos")
     if not nombres or not apellidos:
         raise ReglaNegocio("Faltan los nombres o los apellidos")
@@ -399,7 +409,7 @@ def _importar(db: Session, admin_documento, ip, automatica: bool) -> dict:
         except IntegrityError:
             estado, mensaje = "error", "Datos invalidos: referencias o duplicados"
         if documento is None:
-            crudo = solo_digitos(d.get("documento"))
+            crudo = limpiar_documento(d.get("documento"))
             documento = crudo if DOC.match(crudo) else None
         registro.estado_procesamiento = estado
         registro.error = mensaje
@@ -541,6 +551,9 @@ def prellenado(db: Session, admin_documento: str, id_inscripcion: int) -> dict:
         correo = None
     bautizado, comunion = mapeo.sacramentos(d.get("sacramentos"))
     tipo = mapeo.tipo_documento(d.get("tipo_documento")) if d.get("tipo_documento") else None
+    mensaje_documento = error_documento(tipo, d.get("documento"))
+    if mensaje_documento:
+        pendientes.append(f"Documento: {mensaje_documento}")
     nombre_programa = d.get("programa") or settings.programa_inscripcion
     programa = catalogos.programa_por_nombre(db, nombre_programa)
     if programa is None:
@@ -557,7 +570,7 @@ def prellenado(db: Session, admin_documento: str, id_inscripcion: int) -> dict:
     return {
         "tipo_identificacion": tipo,
         "programas": [programa.id_programa] if programa else [],
-        "numero_identificacion": solo_digitos(d.get("documento")) or None,
+        "numero_identificacion": limpiar_documento(d.get("documento"))[:16] or None,
         "nombres": d.get("nombres"),
         "apellidos": d.get("apellidos"),
         "fecha_nacimiento": nacimiento.isoformat() if nacimiento else None,
@@ -600,14 +613,15 @@ def acudientes_de_inscripcion(db: Session, admin_documento: str, documento: str)
         crudo = d.get(f"{clave}_documento")
         if not nombres and not apellidos and not crudo:
             continue
-        numero = solo_digitos(crudo)
+        numero = limpiar_documento(crudo)
         if numero in vinculados:
             continue
         problemas = []
         if not nombres or not apellidos:
             problemas.append("Faltan los nombres o los apellidos")
-        if not DOC.match(numero):
-            problemas.append(f"Documento inválido: {crudo or 'vacío'}")
+        mensaje = error_documento(mapeo.tipo_documento(d.get(f"{clave}_tipo_documento")), numero)
+        if mensaje:
+            problemas.append(f"Documento inválido: {mensaje}")
         elif numero == documento:
             problemas.append("El documento es el mismo del beneficiario")
         else:

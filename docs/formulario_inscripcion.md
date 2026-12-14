@@ -155,9 +155,16 @@ acudiente principal" (claves `acudiente2_*`).
    corregirlas; al registrar desde una inscripción aparecen en el aviso
    "Completa estos datos a mano", y la ficha de un beneficiario incoherente
    muestra el aviso "Hay datos que no cuadran".
-8. **Teléfonos:** se aceptan solo números (7 a 15 dígitos, `+` opcional); si
+8. **Documentos de identidad:** el número debe cumplir la longitud de su
+   tipo (`app/schemas/validadores.py`, igual en todo el sistema):
+   registro civil y tarjeta de identidad 10 u 11 dígitos (NUIP de 10; NIP
+   antiguo de 11), cédula de ciudadanía 3 a 10 dígitos, cédula de extranjería
+   3 a 7, PPT 3 a 8, pasaporte 5 a 16 letras o números. Se ignoran espacios,
+   puntos y guiones. Si el documento del aspirante no cumple, la respuesta
+   queda `error`; si es el de un acudiente, no se vincula y queda el aviso.
+9. **Teléfonos:** se aceptan solo números (7 a 15 dígitos, `+` opcional); si
    trae letras se importa sin el teléfono y con un aviso.
-9. **Respuestas editadas:** el formulario no permite editar respuestas después
+10. **Respuestas editadas:** el formulario no permite editar respuestas después
    de enviarlas, porque el sistema importa cada respuesta una sola vez.
 
 ## 5. Pendientes de validar con Monte Verde

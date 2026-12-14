@@ -10,6 +10,7 @@ from app.repositories import vinculo_repository as vinculos
 from app.schemas.vinculo import AcudienteCreate, AcudienteUpdate
 from app.services import auditoria_service as bitacora
 from app.services.beneficiario_service import _es_menor
+from app.schemas.validadores import error_documento
 
 
 def _exigir_persona(db: Session, documento: str):
@@ -128,6 +129,10 @@ def actualizar_acudiente(db: Session, admin: Usuario, documento: str, datos: Acu
     for campo in CAMPOS_USUARIO_ACUDIENTE & cambios.keys():
         if not cambios[campo]:
             raise ReglaNegocio(f"El campo {campo} no puede quedar vacio")
+    if cambios.get("tipo_identificacion", usuario.tipo_identificacion) != usuario.tipo_identificacion:
+        mensaje = error_documento(cambios["tipo_identificacion"], documento)
+        if mensaje:
+            raise ReglaNegocio(mensaje)
     for campo, valor in cambios.items():
         if isinstance(valor, str):
             valor = valor.strip() or None

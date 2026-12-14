@@ -4,6 +4,7 @@ import { TIPOS_ACUDIENTE, VINCULOS } from './acudientesDatos'
 import EditarAcudiente from './EditarAcudiente'
 import { Icono } from './Iconos'
 import { soloTelefono } from '../util'
+import { atributosDocumento, errorDocumento, limpiarDocumento } from '../documentos'
 import { Avatar, Dialogo, Vacio } from './UI'
 import { Link } from 'react-router-dom'
 
@@ -249,7 +250,15 @@ export default function Acudientes({ documento, beneficiario, lista, onCambio, m
             </label>
             <label className="campo-ancho">
               Número de documento
-              <input value={f.numero_identificacion} onChange={poner('numero_identificacion')} inputMode="numeric" pattern="\d{5,15}" title="Entre 5 y 15 dígitos" required />
+              <input
+                value={f.numero_identificacion}
+                onChange={(e) => setF({ ...f, numero_identificacion: limpiarDocumento(f.tipo_identificacion, e.target.value) })}
+                {...atributosDocumento(f.tipo_identificacion)}
+                required
+              />
+              {errorDocumento(f.tipo_identificacion, f.numero_identificacion) && (
+                <span className="ayuda-campo">{errorDocumento(f.tipo_identificacion, f.numero_identificacion)}</span>
+              )}
             </label>
             <label>
               Nombres

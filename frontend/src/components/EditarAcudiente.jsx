@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { soloTelefono } from '../util'
+import { atributosDocumento, errorDocumento, limpiarDocumento } from '../documentos'
 import { TIPOS_ACUDIENTE, VINCULOS } from './acudientesDatos'
 import { Avatar, Dialogo } from './UI'
 
@@ -40,7 +41,8 @@ export default function EditarAcudiente({ a, onCerrar, onGuardado }) {
         // Documento mal digitado: se corrige en todos sus registros antes de lo demas
         await api(`/acudientes/${a.numero_identificacion}/documento`, {
           method: 'PATCH',
-          body: { numero_identificacion: nuevoDoc },
+          // Con el tipo: el numero nuevo se valida segun el tipo con el que queda
+          body: { numero_identificacion: nuevoDoc, tipo_identificacion: f.tipo_identificacion },
         })
         doc = nuevoDoc
       }
@@ -98,12 +100,13 @@ export default function EditarAcudiente({ a, onCerrar, onGuardado }) {
             Número de documento
             <input
               value={f.numero_identificacion}
-              onChange={poner('numero_identificacion')}
-              inputMode="numeric"
-              pattern="\d{5,15}"
-              title="Entre 5 y 15 dígitos, sin puntos ni espacios"
+              onChange={(e) => setF({ ...f, numero_identificacion: limpiarDocumento(f.tipo_identificacion, e.target.value) })}
+              {...atributosDocumento(f.tipo_identificacion)}
               required
             />
+            {errorDocumento(f.tipo_identificacion, f.numero_identificacion) && (
+              <span className="ayuda-campo">{errorDocumento(f.tipo_identificacion, f.numero_identificacion)}</span>
+            )}
             {cambiaDoc && (
               <span className="ayuda-campo">Se corregirá en todos sus registros y vínculos.</span>
             )}

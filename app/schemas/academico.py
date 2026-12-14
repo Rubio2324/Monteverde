@@ -4,10 +4,11 @@ from decimal import Decimal
 from pydantic import BaseModel, Field
 
 from app.models.enums import EstadoProceso
+from app.schemas.validadores import DOCUMENTO_GENERAL
 
 # Sin tildes, como el resto de los datos del prototipo
 DIA = r"^(Lunes|Martes|Miercoles|Jueves|Viernes|Sabado|Domingo)$"
-DOC = r"^\d{5,15}$"
+DOC = DOCUMENTO_GENERAL
 
 
 class ProgramaOut(BaseModel):

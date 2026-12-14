@@ -1,10 +1,10 @@
 ﻿from datetime import date
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.enums import EstadoPersona, EstadoProceso, Localidad
-from app.schemas.validadores import Telefono
+from app.schemas.validadores import Documento, Telefono, validar_documento_de
 
 CORREO = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 TIPOS = r"^(TI|CC|RC|CE|PPT|PA|OTRO)$"
@@ -35,12 +35,17 @@ class DatosPersona(BaseModel):
 class BeneficiarioCreate(DatosPersona):
     # Programas de la corporacion en los que queda inscrito (al menos uno)
     programas: list[int] = Field(min_length=1)
-    numero_identificacion: str = Field(pattern=r"^\d{5,15}$")
+    numero_identificacion: Documento
     tipo_identificacion: str = Field(pattern=TIPOS)
     nombres: str = Field(min_length=1, max_length=120)
     apellidos: str = Field(min_length=1, max_length=120)
     fecha_nacimiento: date
     autoriza_tratamiento_datos: bool = False
+
+    # El numero debe cumplir la longitud de su tipo de documento
+    @model_validator(mode="after")
+    def documento_valido(self):
+        return validar_documento_de(self)
 
 
 class BeneficiarioUpdate(DatosPersona):

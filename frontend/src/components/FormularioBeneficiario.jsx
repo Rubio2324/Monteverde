@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { olvidarCatalogos, useCatalogos } from '../catalogos'
 import { incoherencias } from '../coherencia'
+import { atributosDocumento, errorDocumento, limpiarDocumento } from '../documentos'
 import { soloTelefono } from '../util'
 import { Icono } from './Iconos'
 
@@ -239,12 +240,13 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
               Número de documento
               <input
                 value={f.numero_identificacion}
-                onChange={poner('numero_identificacion')}
-                inputMode="numeric"
-                pattern="\d{5,15}"
-                title="Entre 5 y 15 dígitos, sin puntos ni espacios"
+                onChange={(e) => setF({ ...f, numero_identificacion: limpiarDocumento(f.tipo_identificacion, e.target.value) })}
+                {...atributosDocumento(f.tipo_identificacion)}
                 required
               />
+              {errorDocumento(f.tipo_identificacion, f.numero_identificacion) && (
+                <span className="ayuda-campo">{errorDocumento(f.tipo_identificacion, f.numero_identificacion)}</span>
+              )}
               {editar && f.numero_identificacion.trim() !== inicial.numero_identificacion && (
                 <span className="ayuda-campo">
                   Se corregirá en todos sus registros (cursos, estados, acudientes e inscripciones).

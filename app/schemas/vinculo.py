@@ -1,14 +1,14 @@
 from datetime import date
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.models.enums import EstadoProceso
 from app.schemas.beneficiario import CORREO, TIPOS
-from app.schemas.validadores import Telefono
+from app.schemas.validadores import DOCUMENTO_GENERAL, Documento, Telefono, validar_documento_de
 
 
 class AcudienteCreate(BaseModel):
-    numero_identificacion: str = Field(pattern=r"^\d{5,15}$")
+    numero_identificacion: Documento
     tipo_identificacion: str = Field(pattern=TIPOS)
     nombres: str = Field(min_length=1, max_length=120)
     apellidos: str = Field(min_length=1, max_length=120)
@@ -20,6 +20,10 @@ class AcudienteCreate(BaseModel):
     direccion: str | None = Field(default=None, max_length=200)
     id_barrio: int | None = None
     nivel_escolar: str | None = Field(default=None, max_length=50)
+
+    @model_validator(mode="after")
+    def documento_valido(self):
+        return validar_documento_de(self)
 
 
 class AcudienteOut(BaseModel):
@@ -76,7 +80,8 @@ class VinculoUpdate(BaseModel):
 
 
 class CorreccionDocumento(BaseModel):
-    numero_identificacion: str = Field(pattern=r"^\d{5,15}$")
+    # La regla segun el tipo se revisa en el servicio (el tipo puede no cambiar)
+    numero_identificacion: Documento = Field(pattern=DOCUMENTO_GENERAL)
     tipo_identificacion: str | None = Field(default=None, pattern=TIPOS)
 
 

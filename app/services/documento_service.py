@@ -7,7 +7,6 @@ las referencias y se borra la fila con el documento equivocado. La auditoria
 anterior no se reescribe: conserva el documento con el que ocurrio cada accion y
 se agrega una entrada CORREGIR_DOCUMENTO con el valor anterior y el nuevo.
 """
-import re
 
 from sqlalchemy import delete, insert, literal, select, update
 from sqlalchemy.orm import Session
@@ -16,9 +15,9 @@ from app.core.errors import Conflicto, NoEncontrado, ReglaNegocio
 from app.db.base import Base
 from app.models import Acudiente, InscripcionFormulario, Persona, Usuario
 from app.services import auditoria_service as bitacora
+from app.schemas.validadores import error_documento, limpiar_documento
 from app.services import coherencia
 
-DOCUMENTO = re.compile(r"^\d{5,15}$")
 LLAVE = "numero_identificacion"
 
 
@@ -58,12 +57,14 @@ def corregir(
     db: Session, admin: Usuario, actual: str, nuevo: str, tipo: str | None, rol: str, ip
 ) -> str:
     """rol: 'beneficiario' o 'acudiente' (desde donde se pide la correccion)."""
-    nuevo = (nuevo or "").strip()
-    if not DOCUMENTO.match(nuevo):
-        raise ReglaNegocio("El documento debe tener entre 5 y 15 digitos")
+    nuevo = limpiar_documento(nuevo)
     usuario = db.get(Usuario, actual)
     if usuario is None:
         raise NoEncontrado("Persona no encontrada")
+    # El numero nuevo debe cumplir la regla del tipo con el que queda (el nuevo o el actual)
+    mensaje = error_documento(tipo or usuario.tipo_identificacion, nuevo)
+    if mensaje:
+        raise ReglaNegocio(mensaje)
     modelo = Persona if rol == "beneficiario" else Acudiente
     if db.get(modelo, actual) is None:
         raise NoEncontrado(f"No hay un {rol} con el documento {actual}")

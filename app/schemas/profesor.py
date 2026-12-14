@@ -1,9 +1,10 @@
 from datetime import date, time
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.models.enums import EstadoProceso
 from app.schemas.beneficiario import CORREO
+from app.schemas.validadores import Documento, validar_documento_de
 
 TIPOS_PROFESOR = r"^(CC|CE|PPT|PA|OTRO)$"
 ESTADOS = r"^(activo|inactivo)$"
@@ -24,7 +25,11 @@ class ProfesorIn(BaseModel):
 
 
 class ProfesorCreate(ProfesorIn):
-    numero_identificacion: str = Field(pattern=r"^\d{5,15}$")
+    numero_identificacion: Documento
+
+    @model_validator(mode="after")
+    def documento_valido(self):
+        return validar_documento_de(self)
 
 
 class CursoDeProfesor(BaseModel):

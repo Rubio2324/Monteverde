@@ -20,7 +20,7 @@ export default function BeneficiarioEditar() {
       // Documento mal digitado: se corrige primero en todos sus registros
       await api(`/beneficiarios/${documento}/documento`, {
         method: 'PATCH',
-        body: { numero_identificacion: nuevo },
+        body: { numero_identificacion: nuevo, tipo_identificacion: cuerpo.tipo_identificacion },
       })
       actual = nuevo
     }

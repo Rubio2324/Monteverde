@@ -9,6 +9,7 @@ from app.core.textos import normalizar
 from app.models import Profesor, Usuario
 from app.repositories import profesor_repository as repo
 from app.schemas.profesor import ProfesorCreate, ProfesorIn
+from app.schemas.validadores import error_documento
 from app.services import auditoria_service as bitacora
 
 
@@ -154,6 +155,10 @@ def actualizar(db: Session, admin: Usuario, documento: str, datos: ProfesorIn, i
     if profesor is None:
         raise NoEncontrado("Profesor no encontrado")
     usuario = db.get(Usuario, documento)
+    if datos.tipo_identificacion != usuario.tipo_identificacion:
+        mensaje = error_documento(datos.tipo_identificacion, documento)
+        if mensaje:
+            raise ReglaNegocio(mensaje)
     if datos.estado == "inactivo" and profesor.estado != "inactivo":
         vigentes = repo.contar_cursos(db, documento, date.today())
         if vigentes:
