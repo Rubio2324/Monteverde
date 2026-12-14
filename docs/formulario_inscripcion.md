@@ -25,7 +25,7 @@ respuesta se ignora.
 | Estado | Significado |
 |---|---|
 | `procesada` | Se creó o actualizó el beneficiario. Puede tener avisos (por ejemplo, barrio no encontrado en el catálogo). |
-| `revision` | El administrador debe revisar el caso: duplicado (el documento ya existe, o alguien con el mismo nombre y fecha de nacimiento tiene otro documento), datos de un "antiguo" que no coinciden con su registro, documento de un acudiente registrado con otro nombre, o datos incoherentes (tipo de documento o respuesta "¿es menor de edad?" que no corresponden a la edad). Cuando lo resuelve, la marca como **atendida** (queda `procesada` y conserva el motivo). |
+| `revision` | El administrador debe revisar el caso: posible duplicado (el documento es de un acudiente, o alguien con el mismo nombre y fecha de nacimiento tiene otro documento), datos de un "antiguo" que no coinciden con su registro, documento de un acudiente registrado con otro nombre, o datos incoherentes (tipo de documento o respuesta "¿es menor de edad?" que no corresponden a la edad). Cuando lo resuelve, la marca como **atendida** (queda `procesada` y conserva el motivo). |
 | `error` | La respuesta no se pudo procesar (no autorizó el tratamiento de datos, documento o fecha inválidos). |
 | `descartada` | El administrador la revisó y la cerró. |
 
@@ -108,12 +108,16 @@ acudiente principal" (claves `acudiente2_*`).
 1. **Autorización:** si no se autorizó el tratamiento de datos, la respuesta
    queda en `error`, no se crea nada en el sistema y de la respuesta solo se
    conserva la marca temporal (los demás datos se descartan).
-2. **Duplicados (aspirante nuevo):** el sistema nunca los admite por su cuenta;
-   la respuesta pasa a `revision` y no se crea ni se modifica nada cuando:
-   - el documento ya existe (con los mismos datos: "respuesta duplicada"; con
-     otro nombre o fecha: "duplicado"), o
-   - ya existe alguien con el mismo nombre y fecha de nacimiento pero otro
-     documento ("posible duplicado", p. ej. pasó de TI a CC).
+2. **Duplicados (aspirante nuevo):** el sistema nunca los admite por su cuenta.
+   - **Documento repetido:** si el documento ya es de un beneficiario, la
+     respuesta **no se importa ni se guarda** (dos personas no pueden tener el
+     mismo documento). El resultado de la importación la cuenta como
+     "Documento repetido" cada vez que se importa mientras siga en la hoja.
+   - Si el documento es de un acudiente u otro usuario, pasa a `revision`
+     (puede ser la misma persona adulta inscribiéndose).
+   - Si ya existe alguien con el mismo nombre y fecha de nacimiento pero otro
+     documento, pasa a `revision` como "posible duplicado" (p. ej. pasó de TI
+     a CC). En estos casos no se crea ni se modifica nada.
 3. **Aspirante antiguo:** solo se actualizan teléfono, correo, dirección,
    barrio, colegio y grado, y **solo si los nombres, los apellidos y la fecha
    de nacimiento coinciden** con el registro existente. Si no coinciden, pasa a

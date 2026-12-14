@@ -44,3 +44,5 @@ class ResultadoImportacion(BaseModel):
     revision: int
     error: int
     omitidas: int
+    # Aspirantes nuevos con un documento que ya tiene un beneficiario: no se importan
+    duplicadas: int = 0

@@ -124,6 +124,19 @@ def _acudiente(
     return True
 
 
+def _documento_repetido(db: Session, d: dict) -> bool:
+    """Aspirante "nuevo" con un documento que ya es de un beneficiario.
+
+    Dos personas no pueden tener el mismo documento: la respuesta no se importa
+    ni se guarda (no queda como solicitud). Se vuelve a evaluar en cada
+    importacion mientras siga en la hoja.
+    """
+    if not normalizar(d.get("tipo_registro")).startswith("nuevo"):
+        return False
+    documento = solo_digitos(d.get("documento"))
+    return bool(DOC.match(documento)) and personas.obtener_persona(db, documento) is not None
+
+
 def _procesar(db: Session, d: dict, avisos: list[str]) -> tuple[str, list[str]]:
     """Procesa una respuesta. Devuelve el documento y los motivos de revision."""
     if not mapeo.es_si(d.get("autorizacion")):
@@ -147,21 +160,14 @@ def _procesar(db: Session, d: dict, avisos: list[str]) -> tuple[str, list[str]]:
 
     existente = personas.obtener_usuario(db, documento)
     persona = personas.obtener_persona(db, documento)
-    # Duplicados: el sistema los detecta y nunca los admite por su cuenta
+    # Si el documento ya es de un beneficiario la respuesta ni se importa
+    # (_documento_repetido). Aqui solo llega si es de un acudiente u otro usuario:
+    # puede ser la misma persona adulta inscribiendose, por eso se revisa
     if es_nuevo and existente is not None:
-        mismo = (
-            persona is not None
-            and _mismo_nombre(existente, nombres, apellidos)
-            and persona.fecha_nacimiento == nacimiento
-        )
-        if mismo:
-            raise EnRevision(
-                f"Respuesta duplicada: {existente.nombres} {existente.apellidos} ya está "
-                "registrado con este documento y los mismos datos; no se creó ni se modificó nada"
-            )
         raise EnRevision(
-            f"Duplicado: el documento ya está registrado a nombre de {existente.nombres} "
-            f"{existente.apellidos} (otro nombre o fecha de nacimiento); no se creó ni se modificó nada"
+            f"El documento ya está registrado a nombre de {existente.nombres} "
+            f"{existente.apellidos} como acudiente u otro usuario; revisa si es la misma "
+            "persona. No se creó nada"
         )
     if es_nuevo:
         parecido = next(
@@ -339,12 +345,17 @@ def _importar(db: Session, admin_documento, ip, automatica: bool) -> dict:
         "revision": 0,
         "error": 0,
         "omitidas": 0,
+        "duplicadas": 0,
     }
     for fila in filas:
         d = mapeo.mapear_fila(fila)
         id_respuesta = mapeo.identificador(d, fila)
         if formularios.existe(db, id_respuesta):
             conteo["omitidas"] += 1
+            continue
+        # Despues de "ya importada": la respuesta que creo al beneficiario no es duplicada
+        if _documento_repetido(db, d):
+            conteo["duplicadas"] += 1
             continue
         registro = formularios.guardar(db, id_respuesta, mapeo.fecha_marca(d), fila)
         conteo["nuevas"] += 1

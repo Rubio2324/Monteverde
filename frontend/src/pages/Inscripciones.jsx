@@ -16,6 +16,7 @@ const RESUMEN = [
   ['revision', 'En revisión'],
   ['error', 'Con error'],
   ['omitidas', 'Ya importadas'],
+  ['duplicadas', 'Documento repetido'],
 ]
 
 export default function Inscripciones() {
@@ -73,7 +74,7 @@ export default function Inscripciones() {
         <div>
           <Titulo>Inscripciones</Titulo>
           <p>
-            Pulsa «Importar respuestas» para traer las nuevas del formulario. Los duplicados y los datos que no cuadran quedan en revisión.
+            Pulsa «Importar respuestas» para traer las nuevas del formulario. Las respuestas con un documento que ya tiene un beneficiario no se importan; los posibles duplicados y los datos que no cuadran quedan en revisión.
           </p>
         </div>
         <button className="btn btn-grande" onClick={importar} disabled={importando}>
