@@ -18,6 +18,7 @@ from app.controllers import (
     resumen_controller,
     acudiente_controller,
     colegio_controller,
+    profesor_controller,
 )
 from app.core.config import settings
 from app.core.errors import Conflicto, FuenteNoDisponible, NoEncontrado, ReglaNegocio
@@ -74,6 +75,7 @@ app.include_router(catalogo_controller.router, prefix="/api/v1")
 app.include_router(resumen_controller.router, prefix="/api/v1")
 app.include_router(acudiente_controller.router, prefix="/api/v1")
 app.include_router(colegio_controller.router, prefix="/api/v1")
+app.include_router(profesor_controller.router, prefix="/api/v1")
 
 
 @app.get("/health")

@@ -102,7 +102,10 @@ export default function CursoDetalle() {
               <Titulo>{curso.nombre}</Titulo>
               {curso.es_calificable && <span className="badge b-egresado">Calificable</span>}
             </div>
-            <p className="tenue">{curso.programa} · Profesor: {curso.profesor}</p>
+            <p className="tenue">
+              {curso.programa} · Profesor:{' '}
+              <Link to={`/profesores/${curso.numero_identificacion_profesor}`} className="enlace-dato">{curso.profesor}</Link>
+            </p>
           </div>
         </div>
         <div className="acciones">

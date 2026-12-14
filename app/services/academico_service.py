@@ -98,20 +98,6 @@ def listar_programas(db: Session) -> list[dict]:
     ]
 
 
-def listar_profesores(db: Session) -> list[dict]:
-    return [
-        {
-            "numero_identificacion": u.numero_identificacion,
-            "nombres": u.nombres,
-            "apellidos": u.apellidos,
-            "correo": p.correo,
-            "es_preceptor": p.es_preceptor,
-            "estado": p.estado,
-        }
-        for p, u in repo.listar_profesores(db)
-    ]
-
-
 def listar_cursos(db: Session, id_programa, page, size) -> dict:
     total, filas = repo.listar_cursos(db, id_programa, page, size)
     return {

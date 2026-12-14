@@ -95,6 +95,14 @@ const DIBUJOS = {
       <path d="m13.5 6.5 4 4" />
     </>
   ),
+  profesor: (
+    <>
+      <circle cx="8" cy="7" r="3" />
+      <path d="M2.5 20c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5" />
+      <path d="M12 4h9v9h-5" />
+      <path d="M15 8h3" />
+    </>
+  ),
   colegio: (
     <>
       <path d="M3 21h18" />

@@ -24,6 +24,13 @@ class ProfesorOut(BaseModel):
     correo: str | None
     es_preceptor: bool
     estado: str
+    # Datos para la vista de Profesores (el editor de cursos usa solo los de arriba)
+    tipo_identificacion: str | None = None
+    profesion: str | None = None
+    programas: list[str] = []
+    cursos: int = 0
+    cursos_vigentes: int = 0
+    preceptuados: int = 0  # beneficiarios que acompana hoy como preceptor
 
 
 class CursoCreate(BaseModel):

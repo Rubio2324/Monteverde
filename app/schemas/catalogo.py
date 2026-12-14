@@ -23,3 +23,4 @@ class CatalogosOut(BaseModel):
     instituciones: list[ItemCatalogo]
     programas: list[ItemCatalogo]
     asociaciones: list[ItemCatalogo] = []
+    profesiones: list[ItemCatalogo] = []

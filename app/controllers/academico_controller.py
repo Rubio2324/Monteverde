@@ -15,6 +15,7 @@ from app.schemas.academico import (
     ProgramaOut,
 )
 from app.services import academico_service as servicio
+from app.services import profesor_service
 
 router = APIRouter(tags=["Académico"])
 SoloAdmin = Depends(requiere_roles("Administrador"))
@@ -29,9 +30,9 @@ def programas(admin: Usuario = SoloAdmin, db: Session = Depends(get_db)):
     return servicio.listar_programas(db)
 
 
-@router.get("/profesores", response_model=list[ProfesorOut])
+@router.get("/profesores", response_model=list[ProfesorOut], tags=["Profesores"])
 def profesores(admin: Usuario = SoloAdmin, db: Session = Depends(get_db)):
-    return servicio.listar_profesores(db)
+    return profesor_service.listar(db)
 
 
 @router.get("/cursos", response_model=PaginaCursos)

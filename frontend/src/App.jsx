@@ -9,6 +9,8 @@ import BeneficiarioFicha from './pages/BeneficiarioFicha'
 import BeneficiarioNuevo from './pages/BeneficiarioNuevo'
 import BeneficiarioEditar from './pages/BeneficiarioEditar'
 import Colegios from './pages/Colegios'
+import Profesores from './pages/Profesores'
+import ProfesorDetalle from './pages/ProfesorDetalle'
 import ColegioDetalle from './pages/ColegioDetalle'
 import Cursos from './pages/Cursos'
 import CursoDetalle from './pages/CursoDetalle'
@@ -46,6 +48,8 @@ export default function App() {
         <Route path="beneficiarios/:documento" element={<BeneficiarioFicha />} />
         <Route path="beneficiarios/:documento/editar" element={<BeneficiarioEditar />} />
         <Route path="acudientes" element={<Acudientes />} />
+        <Route path="profesores" element={<Profesores />} />
+        <Route path="profesores/:documento" element={<ProfesorDetalle />} />
         <Route path="colegios" element={<Colegios />} />
         <Route path="colegios/:id" element={<ColegioDetalle />} />
         <Route path="cursos" element={<Cursos />} />
