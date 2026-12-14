@@ -27,6 +27,14 @@ export const MODULOS = [
     roles: ['Administrador'],
   },
   {
+    ruta: '/colegios',
+    titulo: 'Colegios',
+    descripcion: 'Colegios de procedencia, sus contactos y beneficiarios.',
+    icono: 'colegio',
+    grupo: 'Gestion',
+    roles: ['Administrador'],
+  },
+  {
     ruta: '/cursos',
     titulo: 'Cursos',
     descripcion: 'Oferta académica y matrículas.',
@@ -53,6 +61,7 @@ export const NOMBRES_RUTA = {
   acudientes: 'Acudientes',
   inscripciones: 'Inscripciones',
   cursos: 'Cursos',
+  colegios: 'Colegios',
   auditoria: 'Auditoría',
   preferencias: 'Preferencias',
   guia: 'Guía del sistema',

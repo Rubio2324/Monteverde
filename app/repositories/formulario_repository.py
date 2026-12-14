@@ -80,3 +80,16 @@ def marcar_atendida(registro: Inscripcion, como: str) -> None:
     motivo = registro.error
     registro.estado_procesamiento = "procesada"
     registro.error = f"{como}. Motivo original: {motivo}" if motivo else como
+
+
+def ultima_de(db: Session, documento: str):
+    """Ultima respuesta del formulario de un beneficiario (sin contar duplicadas ni descartadas)."""
+    return db.scalar(
+        select(Inscripcion)
+        .where(
+            Inscripcion.numero_identificacion == documento,
+            Inscripcion.estado_procesamiento.notin_(("duplicada", "descartada")),
+        )
+        .order_by(Inscripcion.id.desc())
+        .limit(1)
+    )

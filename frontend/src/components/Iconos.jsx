@@ -95,6 +95,15 @@ const DIBUJOS = {
       <path d="m13.5 6.5 4 4" />
     </>
   ),
+  colegio: (
+    <>
+      <path d="M3 21h18" />
+      <path d="M5 21V10l7-4 7 4v11" />
+      <path d="M10 21v-5h4v5" />
+      <path d="M12 6V3h3" />
+      <path d="M9 12h.01M15 12h.01" />
+    </>
+  ),
   familia: (
     <>
       <circle cx="8" cy="6.5" r="2.8" />

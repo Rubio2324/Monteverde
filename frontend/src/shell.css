@@ -1316,3 +1316,37 @@ button.resumen-item:hover { background: rgb(var(--luz) / 0.1); border-color: rgb
 [data-tema='claro'] .r-procesada strong { color: #166534; }
 [data-tema='claro'] .r-duplicada strong { color: #5b21b6; }
 [data-tema='claro'] .r-descartada strong { color: #334155; }
+
+/* Acudientes que vinieron en el formulario sin vincular */
+.del-formulario {
+  display: grid; gap: 8px; padding: 12px; margin-bottom: 14px; border-radius: 16px;
+  background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3);
+}
+.del-formulario .dato-titulo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.del-formulario .dato-titulo svg { width: 15px; height: 15px; }
+.del-formulario .dato-titulo a { color: var(--acento-texto); }
+.problemas-acudiente { color: var(--ambar) !important; white-space: normal !important; }
+[data-tema='claro'] .problemas-acudiente { color: #b45309 !important; }
+.problemas-dialogo { align-items: flex-start; }
+.problemas-dialogo span { line-height: 1.4; }
+
+/* Colegios */
+.cabecera .acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cabecera .acciones .btn-suave, .cabecera .acciones .btn { display: inline-flex; align-items: center; gap: 8px; }
+.cabecera .acciones svg { width: 16px; height: 16px; }
+.aviso-cerrable { margin-bottom: 16px; }
+.aviso-cerrable > span { flex: 1; line-height: 1.4; }
+.aviso-cerrable .btn-icono svg { width: 14px; height: 14px; }
+.colegios-pendientes { margin-bottom: 16px; }
+.colegios-pendientes p { margin: 0; }
+.colegios-pendientes .fila-estatica { flex-wrap: wrap; }
+.avatar-icono { display: grid; place-items: center; }
+.avatar-icono svg { width: 44%; height: 44%; }
+.colegio-rejilla { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); align-items: start; }
+.enlace-dato { color: inherit; text-decoration: underline; text-decoration-color: rgb(var(--luz) / 0.3); text-underline-offset: 3px; }
+.enlace-dato:hover { text-decoration-color: currentColor; }
+
+.ficha-heroe + .colegio-rejilla, .aviso-cerrable + .colegio-rejilla, .alerta + .colegio-rejilla { margin-top: 18px; }
+.colegio-rejilla .seccion-titulo .btn-suave { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.colegio-rejilla .seccion-titulo .btn-suave svg { width: 15px; height: 15px; }
+.colegio-rejilla .filas { max-height: 520px; overflow-y: auto; padding-right: 4px; }

@@ -247,7 +247,14 @@ export default function BeneficiarioFicha() {
         <ul className="heroe-datos">
           <li><span>Programa</span><strong>{programas || 'Sin programa'}</strong></li>
           <li><span>Grado</span><strong>{ficha.grado || '—'}</strong></li>
-          <li><span>Institución</span><strong>{nombreDe(cat?.instituciones, ficha.id_institucion) || '—'}</strong></li>
+          <li>
+            <span>Institución</span>
+            <strong>
+              {ficha.id_institucion ? (
+                <Link to={`/colegios/${ficha.id_institucion}`} className="enlace-dato">{nombreDe(cat?.instituciones, ficha.id_institucion)}</Link>
+              ) : '—'}
+            </strong>
+          </li>
           <li><span>Acudientes</span><strong>{acudientes.length}</strong></li>
           <li><span>Cursos</span><strong>{cursos.length}</strong></li>
           <li><span>En este estado desde</span><strong>{fecha(desde)}</strong></li>

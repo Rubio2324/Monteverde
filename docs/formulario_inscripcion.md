@@ -133,6 +133,15 @@ acudiente principal" (claves `acudiente2_*`).
 6. **Catálogos:** barrio, colegio, religión y EPS se buscan por nombre (sin
    tildes ni mayúsculas). Si no se encuentran, el dato queda en
    `observaciones` y la respuesta se marca con un aviso.
+   **Colegios:** las opciones de la pregunta "Colegio del que proviene" se
+   mantienen a mano en Google Forms. En la vista **Colegios** el botón
+   "Copiar lista para el formulario" copia los nombres del catálogo, uno por
+   línea, para pegarlos como opciones. Los colegios que llegan en el formulario
+   y no están en el catálogo aparecen en esa vista para crearlos o asignarlos a
+   uno existente; al hacerlo, sus beneficiarios quedan con el colegio. Si se
+   cambia el nombre de un colegio en el sistema, hay que cambiarlo también en
+   el formulario.
+
 7. **Coherencia de los datos:** el beneficiario sí se crea como aspirante, pero
    la respuesta pasa a `revision` con la observación correspondiente si:
    - el tipo de documento no corresponde a la edad (registro civil hasta los

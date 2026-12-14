@@ -14,6 +14,7 @@ from app.core.errors import Conflicto, FuenteNoDisponible, NoEncontrado, ReglaNe
 from app.core.textos import normalizar, solo_digitos
 from app.db.session import engine
 from app.models import Usuario
+from app.repositories import acudiente_repository as acudientes_repo
 from app.repositories import catalogo_repository as catalogos
 from app.repositories import formulario_repository as formularios
 from app.repositories import persona_repository as personas
@@ -577,3 +578,70 @@ def prellenado(db: Session, admin_documento: str, id_inscripcion: int) -> dict:
         "boletin_url": d.get("boletin"),
         "pendientes": pendientes,
     }
+
+
+def acudientes_de_inscripcion(db: Session, admin_documento: str, documento: str) -> dict:
+    """Acudientes que trajo la ultima respuesta del formulario y que aun no estan vinculados.
+
+    Sirve para vincularlos desde la ficha con los datos precargados cuando el
+    importador no pudo hacerlo (documento invalido, nombre distinto, etc.).
+    """
+    if personas.obtener_persona(db, documento) is None:
+        raise NoEncontrado("Beneficiario no encontrado")
+    registro = formularios.ultima_de(db, documento)
+    if registro is None:
+        return {"id_inscripcion": None, "acudientes": []}
+    vinculados = {a["numero_identificacion"] for a in acudientes_repo.listar(db, documento)}
+    d = mapeo.mapear_fila(registro.datos or {})
+    resultado = []
+    for clave, etiqueta in (("acudiente1", "Acudiente principal"), ("acudiente2", "Segundo acudiente")):
+        nombres = d.get(f"{clave}_nombres")
+        apellidos = d.get(f"{clave}_apellidos")
+        crudo = d.get(f"{clave}_documento")
+        if not nombres and not apellidos and not crudo:
+            continue
+        numero = solo_digitos(crudo)
+        if numero in vinculados:
+            continue
+        problemas = []
+        if not nombres or not apellidos:
+            problemas.append("Faltan los nombres o los apellidos")
+        if not DOC.match(numero):
+            problemas.append(f"Documento inválido: {crudo or 'vacío'}")
+        elif numero == documento:
+            problemas.append("El documento es el mismo del beneficiario")
+        else:
+            existente = personas.obtener_usuario(db, numero)
+            if existente is not None and not _mismo_nombre(existente, nombres or "", apellidos or ""):
+                problemas.append(
+                    f"El documento {numero} ya está registrado a nombre de "
+                    f"{existente.nombres} {existente.apellidos}"
+                )
+        telefono_crudo = d.get(f"{clave}_telefono")
+        try:
+            telefono = limpiar_telefono(telefono_crudo)
+        except ValueError:
+            telefono = None
+            problemas.append(f"Teléfono inválido: {telefono_crudo}")
+        correo = d.get(f"{clave}_correo")
+        if correo and not mapeo.correo_valido(correo):
+            problemas.append(f"Correo inválido: {correo}")
+            correo = None
+        resultado.append({
+            "etiqueta": etiqueta,
+            "vinculo": (d.get(f"{clave}_parentesco") or "")[:50],
+            "tipo_identificacion": mapeo.tipo_documento(d.get(f"{clave}_tipo_documento")),
+            "numero_identificacion": numero if DOC.match(numero) else "",
+            "nombres": nombres or "",
+            "apellidos": apellidos or "",
+            "telefono": telefono or "",
+            "correo": correo or "",
+            "ocupacion": d.get(f"{clave}_ocupacion") or "",
+            "problemas": problemas,
+        })
+    bitacora.registrar(
+        db, "CONSULTAR_INSCRIPCION", "ok", admin_documento,
+        recurso=f"inscripcion:{registro.id}", ip=None, detalle="acudientes para vincular",
+    )
+    db.commit()
+    return {"id_inscripcion": registro.id, "acudientes": resultado}

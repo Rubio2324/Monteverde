@@ -22,17 +22,56 @@ export default function Acudientes({ documento, beneficiario, lista, onCambio, m
   const [abierto, setAbierto] = useState(false)
   const [editando, setEditando] = useState(null)
 
-  // Los botones "Vincular acudiente" de los avisos llegan con ?vincular=1: abre la ventana
-  useEffect(() => {
-    if (!abrirVincular) return
-    setAbierto(true)
-    onVincularAbierto?.()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [abrirVincular])
   const [f, setF] = useState(VACIO)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [quitar, setQuitar] = useState(null)
+  // Acudientes que vinieron en el formulario y no se pudieron vincular al importar
+  const [delFormulario, setDelFormulario] = useState(null)
+  const [problemas, setProblemas] = useState([])
+
+  useEffect(() => {
+    let vigente = true
+    api(`/beneficiarios/${documento}/acudientes-inscripcion`)
+      .then((d) => vigente && setDelFormulario(d))
+      .catch(() => vigente && setDelFormulario({ id_inscripcion: null, acudientes: [] }))
+    return () => {
+      vigente = false
+    }
+  }, [documento, lista.length])
+
+  function revisarDelFormulario(a) {
+    setF({
+      ...VACIO,
+      vinculo: a.vinculo || 'Madre',
+      tipo_identificacion: TIPOS_ACUDIENTE.includes(a.tipo_identificacion) ? a.tipo_identificacion : 'CC',
+      numero_identificacion: a.numero_identificacion,
+      nombres: a.nombres,
+      apellidos: a.apellidos,
+      telefono: a.telefono,
+      correo: a.correo,
+      ocupacion: a.ocupacion,
+    })
+    setProblemas(a.problemas)
+    setError('')
+    setAbierto(true)
+  }
+
+  function abrirVacio() {
+    setF(VACIO)
+    setProblemas([])
+    setAbierto(true)
+  }
+
+  // Los botones "Vincular acudiente" de los avisos llegan con ?vincular=1: abre la ventana,
+  // precargada con el acudiente del formulario si vino uno sin vincular
+  useEffect(() => {
+    if (!abrirVincular || delFormulario === null) return
+    if (delFormulario.acudientes.length) revisarDelFormulario(delFormulario.acudientes[0])
+    else abrirVacio()
+    onVincularAbierto?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abrirVincular, delFormulario])
 
   const poner = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
@@ -54,6 +93,7 @@ export default function Acudientes({ documento, beneficiario, lista, onCambio, m
         },
       })
       setF(VACIO)
+      setProblemas([])
       setAbierto(false)
       await onCambio()
     } catch (err) {
@@ -84,10 +124,37 @@ export default function Acudientes({ documento, beneficiario, lista, onCambio, m
             {menor ? 'Obligatorio: es menor de edad.' : 'Personas responsables o de contacto.'}
           </p>
         </div>
-        <button type="button" className="btn-suave" onClick={() => setAbierto(true)}>
+        <button type="button" className="btn-suave" onClick={abrirVacio}>
           <Icono nombre="userPlus" /> Vincular acudiente
         </button>
       </div>
+
+      {delFormulario?.acudientes.length > 0 && (
+        <div className="del-formulario">
+          <span className="dato-titulo">
+            <Icono nombre="inbox" /> Vinieron en el formulario y no se pudieron vincular
+            {delFormulario.id_inscripcion && (
+              <Link to={`/inscripciones/${delFormulario.id_inscripcion}`}> · inscripción #{delFormulario.id_inscripcion}</Link>
+            )}
+          </span>
+          <ul className="filas">
+            {delFormulario.acudientes.map((a, i) => (
+              <li key={i}>
+                <div className="fila-estatica">
+                  <Avatar nombres={a.nombres || '?'} apellidos={a.apellidos} />
+                  <span className="fila-texto">
+                    <strong>{a.nombres} {a.apellidos} {a.vinculo && <span className="tenue">· {a.vinculo}</span>}</strong>
+                    <span className="problemas-acudiente">
+                      {a.problemas.length ? a.problemas.join(' · ') : 'Sin problemas en los datos'}
+                    </span>
+                  </span>
+                  <button type="button" className="btn" onClick={() => revisarDelFormulario(a)}>Revisar y vincular</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {lista.length === 0 ? (
         <Vacio
@@ -95,7 +162,7 @@ export default function Acudientes({ documento, beneficiario, lista, onCambio, m
           titulo="Sin acudientes vinculados"
           texto={menor ? 'Un menor de edad necesita al menos un acudiente para poder ser admitido.' : 'Puedes vincular un familiar o tutor.'}
           accion="Vincular el primero"
-          onAccion={() => setAbierto(true)}
+          onAccion={abrirVacio}
         />
       ) : (
         <ul className="tarjetas-persona">
@@ -161,11 +228,17 @@ export default function Acudientes({ documento, beneficiario, lista, onCambio, m
         onCerrar={() => { setAbierto(false); setError('') }}
       >
         <form className="dialogo-form" onSubmit={vincular}>
+          {problemas.length > 0 && (
+            <div className="aviso-programa problemas-dialogo">
+              <Icono nombre="alert" />
+              <span>Datos del formulario precargados. Corrige antes de vincular: {problemas.join(' · ')}.</span>
+            </div>
+          )}
           <div className="form-rejilla">
             <label>
               Parentesco
               <select value={f.vinculo} onChange={poner('vinculo')}>
-                {VINCULOS.map((v) => <option key={v} value={v}>{v}</option>)}
+                {(VINCULOS.includes(f.vinculo) ? VINCULOS : [f.vinculo, ...VINCULOS]).map((v) => <option key={v} value={v}>{v}</option>)}
               </select>
             </label>
             <label>

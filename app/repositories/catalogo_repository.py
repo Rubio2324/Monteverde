@@ -2,7 +2,9 @@
 from sqlalchemy.orm import Session
 
 from app.core.textos import normalizar
-from app.models import Barrio, Eps, Institucion, Profesor, Programa, Religion, Usuario
+from app.models import (
+    AsociacionInstitucion, Barrio, Eps, Institucion, Profesor, Programa, Religion, Usuario,
+)
 from app.models.enums import Localidad
 
 
@@ -102,4 +104,5 @@ def listar_catalogos(db: Session) -> dict:
         "religiones": pares(Religion, "id_religion"),
         "instituciones": pares(Institucion, "id_institucion"),
         "programas": pares(Programa, "id_programa"),
+        "asociaciones": pares(AsociacionInstitucion, "id_asociacion"),
     }
