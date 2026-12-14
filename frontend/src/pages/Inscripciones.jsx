@@ -10,15 +10,30 @@ import FiltroPrograma from '../components/FiltroPrograma'
 
 const TAMANO = 10
 
-const RESUMEN = [
-  ['leidas', 'Leidas'],
-  ['nuevas', 'Nuevas'],
-  ['procesadas', 'Procesadas'],
-  ['revision', 'En revisión'],
-  ['error', 'Con error'],
-  ['omitidas', 'Ya importadas'],
-  ['duplicadas', 'Documento repetido'],
+// Estados en el orden de las pestanas; la clave del resultado de importar dice cuantas llegaron ahora
+const ESTADOS = [
+  ['revision', 'revision'],
+  ['error', 'error'],
+  ['duplicada', 'duplicadas'],
+  ['procesada', 'procesadas'],
+  ['descartada', null],
 ]
+
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
+
+// Que paso en la ultima importacion, en una frase
+function fraseImportacion(r) {
+  const partes = [`Se leyeron ${plural(r.leidas, 'respuesta', 'respuestas')} de la hoja`]
+  partes.push(
+    r.nuevas
+      ? `${plural(r.nuevas, 'era nueva', 'eran nuevas')} y ${plural(r.omitidas, 'ya estaba importada', 'ya estaban importadas')}`
+      : 'ninguna era nueva',
+  )
+  let frase = partes.join(': ') + '.'
+  if (r.duplicadas)
+    frase += ` ${plural(r.duplicadas, 'tenía', 'tenían')} un documento ya registrado y ${r.duplicadas === 1 ? 'quedó' : 'quedaron'} como Duplicada.`
+  return frase
+}
 
 export default function Inscripciones() {
   const navegar = useNavigate()
@@ -70,6 +85,9 @@ export default function Inscripciones() {
   }
 
   const paginas = datos ? Math.max(1, Math.ceil(datos.total / datos.size)) : 1
+  // Totales por estado: los mismos numeros en las pestanas y en los cuadros de la importacion
+  const cuenta = (clave) => resumen?.inscripciones_por_estado.find((e) => e.clave === clave)?.total ?? 0
+  const total = (resumen?.inscripciones_por_estado ?? []).reduce((n, e) => n + e.total, 0)
 
   return (
     <>
@@ -77,7 +95,7 @@ export default function Inscripciones() {
         <div>
           <Titulo>Inscripciones</Titulo>
           <p>
-            Pulsa «Importar respuestas» para traer las nuevas del formulario. Los documentos repetidos no se importan y los datos que no cuadran quedan en revisión.
+            Pulsa «Importar respuestas» para traer las nuevas del formulario. Toda respuesta nueva queda en revisión hasta que la marques como atendida; los documentos repetidos quedan como Duplicada.
           </p>
         </div>
         <button className="btn btn-grande" onClick={importar} disabled={importando}>
@@ -86,13 +104,28 @@ export default function Inscripciones() {
       </div>
 
       {resultado && (
-        <section className="glass resumen" aria-live="polite">
-          {RESUMEN.map(([clave, etiqueta]) => (
-            <div key={clave} className={`resumen-item r-${clave}`}>
-              <strong>{resultado[clave]}</strong>
-              <span>{etiqueta}</span>
-            </div>
-          ))}
+        // Los totales son los mismos de las pestanas; "+N" son las que llegaron en esta importacion
+        <section className="glass resumen-importacion" aria-live="polite">
+          <p className="resumen-frase"><Icono nombre="check" /> {fraseImportacion(resultado)}</p>
+          <div className="resumen">
+            <button type="button" className="resumen-item r-todas" onClick={() => { setEstado(''); setPage(1) }}>
+              <strong>{total}</strong>
+              <span>Todas</span>
+              {resultado.nuevas > 0 && <em>+{resultado.nuevas} {resultado.nuevas === 1 ? 'nueva' : 'nuevas'}</em>}
+            </button>
+            {ESTADOS.map(([clave, delResultado]) => (
+              <button
+                type="button"
+                key={clave}
+                className={`resumen-item r-${clave}`}
+                onClick={() => { setEstado(clave); setPage(1) }}
+              >
+                <strong>{cuenta(clave)}</strong>
+                <span>{ESTADOS_INSCRIPCION[clave]}</span>
+                {delResultado && resultado[delResultado] > 0 && <em>+{resultado[delResultado]} ahora</em>}
+              </button>
+            ))}
+          </div>
         </section>
       )}
 
@@ -105,12 +138,12 @@ export default function Inscripciones() {
           setPage(1)
         }}
         opciones={[
-          { valor: '', nombre: 'Todas' },
-          ...['revision', 'error', 'procesada', 'descartada'].map((valor) => ({
+          { valor: '', nombre: 'Todas', cuenta: resumen ? total : undefined },
+          ...ESTADOS.map(([valor]) => ({
             valor,
             nombre: ESTADOS_INSCRIPCION[valor],
             clase: `ie-${valor}`,
-            cuenta: resumen?.inscripciones_por_estado.find((e) => e.clave === valor)?.total,
+            cuenta: resumen ? cuenta(valor) : undefined,
           })),
         ]}
       />

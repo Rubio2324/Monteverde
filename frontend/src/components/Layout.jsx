@@ -139,6 +139,7 @@ export default function Layout() {
   const pendientes = resumen?.pendientes ?? 0
   const enRevision = resumen?.beneficiarios_en_revision ?? 0
   const porRevisar = pendientes + enRevision
+  const destinoRevision = pendientes > 0 ? '/inscripciones?estado=revision' : '/beneficiarios?estado=revision'
   const nav = useIndicador('a.active', [location.pathname, compacto, porRevisar > 0], { vertical: true })
   useBrilloCursor()
   let k = 0 // orden de entrada de los enlaces del menu
@@ -229,16 +230,24 @@ export default function Layout() {
         </nav>
 
         {porRevisar > 0 && !compacto && (
-          <div className="lateral-aviso">
+          // Toda la tarjeta es clicable: lleva a lo primero por revisar (cada fila lleva a la suya)
+          <div
+            className="lateral-aviso"
+            role="link"
+            tabIndex={0}
+            title="Ver lo que está por revisar"
+            onClick={() => navegar(destinoRevision)}
+            onKeyDown={(e) => e.key === 'Enter' && navegar(destinoRevision)}
+          >
             <span className="lateral-aviso-titulo">Por revisar</span>
             <strong>{porRevisar}</strong>
             {pendientes > 0 && (
-              <Link to="/inscripciones?estado=revision" className="lateral-aviso-fila">
+              <Link to="/inscripciones?estado=revision" className="lateral-aviso-fila" onClick={(e) => e.stopPropagation()}>
                 {pendientes} {pendientes === 1 ? 'inscripción' : 'inscripciones'} <Icono nombre="arrow" />
               </Link>
             )}
             {enRevision > 0 && (
-              <Link to="/beneficiarios?estado=revision" className="lateral-aviso-fila">
+              <Link to="/beneficiarios?estado=revision" className="lateral-aviso-fila" onClick={(e) => e.stopPropagation()}>
                 {enRevision} {enRevision === 1 ? 'beneficiario en revisión' : 'beneficiarios en revisión'} <Icono nombre="arrow" />
               </Link>
             )}

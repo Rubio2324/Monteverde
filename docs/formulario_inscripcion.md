@@ -24,9 +24,10 @@ respuesta se ignora.
 
 | Estado | Significado |
 |---|---|
-| `procesada` | Se creó o actualizó el beneficiario. Puede tener avisos (por ejemplo, barrio no encontrado en el catálogo). |
-| `revision` | El administrador debe revisar el caso: posible duplicado (el documento es de un acudiente, o alguien con el mismo nombre y fecha de nacimiento tiene otro documento), datos de un "antiguo" que no coinciden con su registro, documento de un acudiente registrado con otro nombre, o datos incoherentes (tipo de documento o respuesta "¿es menor de edad?" que no corresponden a la edad). Cuando lo resuelve, la marca como **atendida** (queda `procesada` y conserva el motivo). |
+| `procesada` | El administrador la revisó y la marcó como atendida. |
+| `revision` | **Toda respuesta nueva entra aquí**, aunque llegue sin observaciones ("Sin observaciones: los datos parecen estar bien…"); el beneficiario sí se crea o actualiza. Además indica el motivo cuando hay: cualquier aviso (barrio, programa, EPS o colegio no encontrados, teléfono o correo inválidos, menor sin acudiente…; el beneficiario sí se crea), posible duplicado (el documento es de un acudiente, o alguien con el mismo nombre y fecha de nacimiento tiene otro documento), datos de un "antiguo" que no coinciden con su registro, documento de un acudiente registrado con otro nombre, o datos incoherentes (tipo de documento o respuesta "¿es menor de edad?" que no corresponden a la edad). Cuando lo resuelve, la marca como **atendida** (queda `procesada` y conserva el motivo). |
 | `error` | La respuesta no se pudo procesar (no autorizó el tratamiento de datos, documento o fecha inválidos). |
+| `duplicada` | Aspirante nuevo con un documento que ya tiene un beneficiario: no se procesó; se guarda solo para consultarla. |
 | `descartada` | El administrador la revisó y la cerró. |
 
 ## 2. Navegación del formulario
@@ -110,9 +111,9 @@ acudiente principal" (claves `acudiente2_*`).
    conserva la marca temporal (los demás datos se descartan).
 2. **Duplicados (aspirante nuevo):** el sistema nunca los admite por su cuenta.
    - **Documento repetido:** si el documento ya es de un beneficiario, la
-     respuesta **no se importa ni se guarda** (dos personas no pueden tener el
-     mismo documento). El resultado de la importación la cuenta como
-     "Documento repetido" cada vez que se importa mientras siga en la hoja.
+     respuesta **no se procesa** (dos personas no pueden tener el mismo
+     documento): queda en estado `duplicada`, solo para consultarla, sin crear
+     ni modificar nada y sin pedir revisión. Se puede descartar.
    - Si el documento es de un acudiente u otro usuario, pasa a `revision`
      (puede ser la misma persona adulta inscribiéndose).
    - Si ya existe alguien con el mismo nombre y fecha de nacimiento pero otro

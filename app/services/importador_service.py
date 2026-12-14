@@ -35,6 +35,11 @@ CLAVE_BLOQUEO = 7_310_001
 _estado = {"fallando": False}
 
 
+SIN_OBSERVACIONES = (
+    "Sin observaciones: los datos parecen estar bien. Revísalos y márcala como atendida"
+)
+
+
 class EnRevision(Exception):
     """La respuesta necesita que el administrador la revise."""
 
@@ -124,17 +129,18 @@ def _acudiente(
     return True
 
 
-def _documento_repetido(db: Session, d: dict) -> bool:
-    """Aspirante "nuevo" con un documento que ya es de un beneficiario.
+def _documento_repetido(db: Session, d: dict) -> Usuario | None:
+    """Beneficiario que ya tiene el documento de un aspirante "nuevo" (o None).
 
-    Dos personas no pueden tener el mismo documento: la respuesta no se importa
-    ni se guarda (no queda como solicitud). Se vuelve a evaluar en cada
-    importacion mientras siga en la hoja.
+    Dos personas no pueden tener el mismo documento: la respuesta se guarda como
+    "duplicada" para poder consultarla, pero no se procesa ni pide revision.
     """
     if not normalizar(d.get("tipo_registro")).startswith("nuevo"):
-        return False
+        return None
     documento = solo_digitos(d.get("documento"))
-    return bool(DOC.match(documento)) and personas.obtener_persona(db, documento) is not None
+    if not DOC.match(documento) or personas.obtener_persona(db, documento) is None:
+        return None
+    return personas.obtener_usuario(db, documento)
 
 
 def _procesar(db: Session, d: dict, avisos: list[str]) -> tuple[str, list[str]]:
@@ -354,19 +360,28 @@ def _importar(db: Session, admin_documento, ip, automatica: bool) -> dict:
             conteo["omitidas"] += 1
             continue
         # Despues de "ya importada": la respuesta que creo al beneficiario no es duplicada
-        if _documento_repetido(db, d):
-            conteo["duplicadas"] += 1
-            continue
+        existente = _documento_repetido(db, d)
         registro = formularios.guardar(db, id_respuesta, mapeo.fecha_marca(d), fila)
         conteo["nuevas"] += 1
+        if existente is not None:
+            registro.estado_procesamiento = "duplicada"
+            registro.numero_identificacion = existente.numero_identificacion
+            registro.error = (
+                f"Documento repetido: ya está registrado a nombre de {existente.nombres} "
+                f"{existente.apellidos}. No se creó ni se modificó nada"
+            )
+            conteo["duplicadas"] += 1
+            db.flush()
+            continue
         avisos: list[str] = []
         estado, mensaje, documento = "procesada", None, None
         try:
             with db.begin_nested():
                 documento, revision = _procesar(db, d, avisos)
-            if revision:
-                estado = "revision"
-            mensaje = "; ".join(revision + avisos) or None
+            # Toda respuesta queda en revision: solo pasa a procesada cuando el
+            # administrador la revisa y la marca como atendida
+            estado = "revision"
+            mensaje = "; ".join(revision + avisos) or SIN_OBSERVACIONES
         except EnRevision as e:
             estado, mensaje = "revision", str(e)
         except SinAutorizacion as e:
@@ -477,8 +492,8 @@ def descartar(db: Session, admin_documento: str, id_inscripcion: int, ip):
     registro = formularios.obtener(db, id_inscripcion)
     if registro is None:
         raise NoEncontrado("Inscripcion no encontrada")
-    if registro.estado_procesamiento not in {"revision", "error"}:
-        raise ReglaNegocio("Solo se descartan inscripciones en revision o con error")
+    if registro.estado_procesamiento not in {"revision", "error", "duplicada"}:
+        raise ReglaNegocio("Solo se descartan inscripciones en revision, con error o duplicadas")
     registro.estado_procesamiento = "descartada"
     bitacora.registrar(
         db, "DESCARTAR_INSCRIPCION", "ok", admin_documento,

@@ -105,6 +105,32 @@ export default function InscripcionDetalle() {
             </div>
           </div>
 
+          {ins.estado_procesamiento === 'duplicada' && (
+            <div className="mini-form">
+              <span className="dato-titulo">Documento repetido</span>
+              {existente && (
+                <Link to={`/beneficiarios/${existente.numero_identificacion}`} className="persona-existente">
+                  <Avatar nombres={existente.nombres} apellidos={existente.apellidos} />
+                  <span className="fila-texto">
+                    <strong>{existente.nombres} {existente.apellidos}</strong>
+                    <span>{existente.numero_identificacion}</span>
+                  </span>
+                  <Estado valor={existente.estado} />
+                </Link>
+              )}
+              <p className="tenue pequeno">
+                Esta respuesta trae un documento que ya tiene un beneficiario, así que no se importó: dos personas no
+                pueden tener el mismo documento. Se guarda solo para que puedas consultarla. Si trae algún dato nuevo,
+                actualízalo en la ficha; si no, descártala.
+              </p>
+              <div className="fila-acciones">
+                {existente && <Link to={`/beneficiarios/${existente.numero_identificacion}`} className="btn-suave">Ir a la ficha</Link>}
+                <button className="btn-suave peligro" onClick={() => cerrar('descartar')} disabled={enviando}>
+                  {enviando ? 'Descartando…' : 'Descartar'}
+                </button>
+              </div>
+            </div>
+          )}
           {descartable && persona && (
             <div className="mini-form">
               <span className="dato-titulo">
@@ -120,7 +146,7 @@ export default function InscripcionDetalle() {
               </Link>
               <p className="tenue pequeno">
                 {existente
-                  ? 'Revisa su ficha: confirma que sea la misma persona y corrige lo que el motivo señala. Cuando termines, marca esta respuesta como atendida para que deje de pedir revisión.'
+                  ? 'Revisa su ficha: confirma que los datos estén bien y corrige lo que señale el motivo, si hay algo. Cuando termines, marca esta respuesta como atendida para que deje de pedir revisión.'
                   : 'Si es la misma persona con un documento nuevo (por ejemplo, pasó de TI a CC), corrige el documento en su ficha y marca esta respuesta como atendida. Si es otra persona, regístrala.'}
               </p>
               <div className="fila-acciones">

@@ -21,7 +21,7 @@ function armar(r) {
     tareas.push({
       id: 'revision', firma: `revision:${revision}`, tono: 'ambar', icono: 'alert', a: '/inscripciones?estado=revision',
       titulo: plural(revision, 'inscripción necesita revisión', 'inscripciones necesitan revisión'),
-      texto: 'Documentos repetidos o datos que no coinciden con el registro.',
+      texto: 'Toda respuesta nueva pasa por revisión; revísalas y márcalas como atendidas.',
     })
   if (error)
     tareas.push({
@@ -52,7 +52,7 @@ function armar(r) {
     id: `ins-${i.id}`, firma: `ins-${i.id}:${i.estado}`, tono: i.estado === 'procesada' ? 'verde' : i.estado === 'revision' ? 'ambar' : i.estado === 'error' ? 'rojo' : 'gris',
     icono: 'inbox', a: `/inscripciones/${i.id}`, fecha: i.fecha,
     titulo: i.nombre ? `Nueva inscripción: ${i.nombre}` : `Inscripción #${i.id}`,
-    texto: { procesada: 'Se registró como aspirante.', revision: 'Quedó en revisión.', error: 'No se pudo procesar.', descartada: 'Descartada.' }[i.estado] ?? '',
+    texto: { procesada: 'Se registró como aspirante.', revision: 'Quedó en revisión.', error: 'No se pudo procesar.', duplicada: 'Documento repetido: no se importó.', descartada: 'Descartada.' }[i.estado] ?? '',
   }))
   return { tareas, recientes }
 }

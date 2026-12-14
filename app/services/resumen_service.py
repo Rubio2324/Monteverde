@@ -6,7 +6,7 @@ from app.models.enums import EstadoProceso
 from app.repositories import persona_repository as personas
 from app.repositories import resumen_repository as repo
 
-ESTADOS_INSCRIPCION = ["procesada", "revision", "error", "descartada", "pendiente"]
+ESTADOS_INSCRIPCION = ["procesada", "revision", "error", "duplicada", "descartada", "pendiente"]
 
 
 def _meses_atras(hoy: date, n: int) -> list[date]:

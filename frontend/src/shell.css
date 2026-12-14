@@ -1289,3 +1289,30 @@ a.btn-suave, a.btn { text-decoration: none; }
 /* Cabecera: el texto ocupa el espacio y el boton queda a su lado, sin bajar debajo del texto */
 .cabecera > div:first-child { flex: 1 1 320px; min-width: 0; }
 .cabecera > div:first-child p { max-width: 72ch; }
+
+/* La tarjeta "Por revisar" completa es clicable */
+.lateral-aviso[role='link'] { cursor: pointer; }
+.lateral-aviso[role='link']:hover { transform: translateY(-2px); background: linear-gradient(135deg, rgba(251, 191, 36, 0.26), rgba(251, 191, 36, 0.08)); }
+.lateral-aviso[role='link']:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
+
+/* Inscripciones duplicadas (documento repetido) */
+.ie-duplicada { --color: #a78bfa; }
+.i-duplicada { color: #ddd6fe; background: rgba(167, 139, 250, 0.16); border-color: rgba(167, 139, 250, 0.45); }
+[data-tema='claro'] .i-duplicada { color: #5b21b6; }
+/* Resultado de importar: frase + los mismos totales de las pestanas */
+.resumen-importacion { padding: 14px; margin-bottom: 16px; display: grid; gap: 10px; }
+.resumen-importacion .resumen { padding: 0; margin: 0; }
+.resumen-frase { display: flex; align-items: center; gap: 8px; margin: 0 2px; font-size: 0.9rem; }
+.resumen-frase svg { width: 16px; height: 16px; color: var(--verde); flex: none; }
+button.resumen-item {
+  font: inherit; color: inherit; text-align: left; border: 1px solid transparent; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.2s;
+}
+button.resumen-item:hover { background: rgb(var(--luz) / 0.1); border-color: rgb(var(--luz) / 0.16); transform: translateY(-1px); }
+.resumen-item em { font-style: normal; font-size: 0.72rem; font-weight: 600; color: var(--verde); }
+.r-procesada strong { color: #bbf7d0; }
+.r-duplicada strong { color: #ddd6fe; }
+.r-descartada strong { color: #e2e8f0; }
+[data-tema='claro'] .r-procesada strong { color: #166534; }
+[data-tema='claro'] .r-duplicada strong { color: #5b21b6; }
+[data-tema='claro'] .r-descartada strong { color: #334155; }

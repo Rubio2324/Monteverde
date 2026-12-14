@@ -3,6 +3,7 @@ export const ESTADOS_INSCRIPCION = {
   procesada: 'Procesada',
   revision: 'En revisión',
   error: 'Con error',
+  duplicada: 'Duplicada',
   descartada: 'Descartada',
 }
 
