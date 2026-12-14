@@ -81,3 +81,28 @@ def desvincular(db: Session, admin: Usuario, documento: str, id_acudiente: str, 
         recurso=documento, ip=ip, detalle=f"acudiente {id_acudiente}",
     )
     db.commit()
+
+
+def listar_acudientes(db: Session, admin: Usuario, q, page: int, size: int, ip):
+    """Todos los acudientes con los beneficiarios que tienen a cargo."""
+    total, filas = repo.listar_todos(db, q, page, size)
+    hijos = repo.hijos_de(db, [a.numero_identificacion for a, _ in filas])
+    items = [
+        {
+            "numero_identificacion": u.numero_identificacion,
+            "tipo_identificacion": u.tipo_identificacion,
+            "nombres": u.nombres,
+            "apellidos": u.apellidos,
+            "telefono": a.telefono,
+            "correo": a.correo,
+            "ocupacion": a.ocupacion,
+            "hijos": hijos[a.numero_identificacion],
+        }
+        for a, u in filas
+    ]
+    bitacora.registrar(
+        db, "LISTAR_ACUDIENTES", "ok", admin.numero_identificacion,
+        ip=ip, detalle=f"pagina {page}",
+    )
+    db.commit()
+    return {"total": total, "page": page, "size": size, "items": items}

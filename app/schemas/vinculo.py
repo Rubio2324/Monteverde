@@ -1,5 +1,8 @@
+from datetime import date
+
 from pydantic import BaseModel, Field
 
+from app.models.enums import EstadoProceso
 from app.schemas.beneficiario import CORREO, TIPOS
 
 
@@ -27,3 +30,31 @@ class AcudienteOut(BaseModel):
     telefono: str | None
     correo: str | None
     ocupacion: str | None
+
+
+class HijoResumen(BaseModel):
+    numero_identificacion: str
+    tipo_identificacion: str
+    nombres: str
+    apellidos: str
+    vinculo: str
+    fecha_nacimiento: date | None
+    estado: EstadoProceso | None
+
+
+class AcudienteResumen(BaseModel):
+    numero_identificacion: str
+    tipo_identificacion: str
+    nombres: str
+    apellidos: str
+    telefono: str | None
+    correo: str | None
+    ocupacion: str | None
+    hijos: list[HijoResumen]
+
+
+class PaginaAcudientes(BaseModel):
+    total: int
+    page: int
+    size: int
+    items: list[AcudienteResumen]

@@ -9,6 +9,14 @@ export const MODULOS = [
     roles: ['Administrador'],
   },
   {
+    ruta: '/acudientes',
+    titulo: 'Acudientes',
+    descripcion: 'Acudientes y los beneficiarios a su cargo.',
+    icono: 'familia',
+    grupo: 'Gestion',
+    roles: ['Administrador'],
+  },
+  {
     ruta: '/inscripciones',
     titulo: 'Inscripciones',
     descripcion: 'Respuestas del formulario y su revisión.',
@@ -41,6 +49,7 @@ export const modulosDe = (roles) =>
 // Nombres para la ruta de migas (barra superior)
 export const NOMBRES_RUTA = {
   beneficiarios: 'Beneficiarios',
+  acudientes: 'Acudientes',
   inscripciones: 'Inscripciones',
   cursos: 'Cursos',
   auditoria: 'Auditoría',

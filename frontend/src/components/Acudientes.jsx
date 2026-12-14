@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api'
 import { Icono } from './Iconos'
 import { Avatar, Dialogo, Vacio } from './UI'
+import { Link } from 'react-router-dom'
 
 const VINCULOS = ['Madre', 'Padre', 'Abuela', 'Abuelo', 'Tía', 'Tío', 'Hermana', 'Hermano', 'Tutor legal', 'Otro']
 const TIPOS = ['CC', 'CE', 'PPT', 'PA', 'TI', 'OTRO']
@@ -93,7 +94,9 @@ export default function Acudientes({ documento, lista, onCambio, menor }) {
               <div className="persona-cab">
                 <Avatar nombres={a.nombres} apellidos={a.apellidos} />
                 <div>
-                  <strong>{a.nombres} {a.apellidos}</strong>
+                  <Link to={`/acudientes?q=${a.numero_identificacion}`} className="persona-enlace" title="Ver todos los beneficiarios a su cargo">
+                    {a.nombres} {a.apellidos}
+                  </Link>
                   <span className="badge b-sin">{a.vinculo}</span>
                 </div>
               </div>

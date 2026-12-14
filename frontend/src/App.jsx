@@ -3,6 +3,7 @@ import { useAuth } from './auth'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
+import Acudientes from './pages/Acudientes'
 import Beneficiarios from './pages/Beneficiarios'
 import BeneficiarioFicha from './pages/BeneficiarioFicha'
 import BeneficiarioNuevo from './pages/BeneficiarioNuevo'
@@ -42,6 +43,7 @@ export default function App() {
         <Route path="beneficiarios/nuevo" element={<BeneficiarioNuevo />} />
         <Route path="beneficiarios/:documento" element={<BeneficiarioFicha />} />
         <Route path="beneficiarios/:documento/editar" element={<BeneficiarioEditar />} />
+        <Route path="acudientes" element={<Acudientes />} />
         <Route path="cursos" element={<Cursos />} />
         <Route path="cursos/nuevo" element={<CursoEditor />} />
         <Route path="cursos/:id" element={<CursoDetalle />} />
