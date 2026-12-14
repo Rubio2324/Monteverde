@@ -13,7 +13,9 @@ from app.schemas.beneficiario import (
     HistorialItem,
     Pagina,
 )
+from app.schemas.vinculo import CorreccionDocumento, DocumentoCorregido
 from app.services import beneficiario_service as servicio
+from app.services import documento_service
 
 router = APIRouter(prefix="/beneficiarios", tags=["Beneficiarios"])
 SoloAdmin = Depends(requiere_roles("Administrador"))
@@ -103,3 +105,19 @@ def historial(
     db: Session = Depends(get_db),
 ):
     return _ejecutar(servicio.historial, db, admin, documento, _ip(request))
+
+
+@router.patch("/{documento}/documento", response_model=DocumentoCorregido)
+def corregir_documento(
+    documento: str,
+    datos: CorreccionDocumento,
+    request: Request,
+    admin: Usuario = SoloAdmin,
+    db: Session = Depends(get_db),
+):
+    """Corrige un documento mal digitado; conserva cursos, estados, acudientes y trazabilidad."""
+    nuevo = _ejecutar(
+        documento_service.corregir, db, admin, documento, datos.numero_identificacion,
+        datos.tipo_identificacion, "beneficiario", _ip(request),
+    )
+    return {"numero_identificacion": nuevo}

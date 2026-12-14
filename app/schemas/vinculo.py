@@ -72,3 +72,12 @@ class AcudienteUpdate(BaseModel):
 
 class VinculoUpdate(BaseModel):
     vinculo: str = Field(min_length=1, max_length=50)
+
+
+class CorreccionDocumento(BaseModel):
+    numero_identificacion: str = Field(pattern=r"^\d{5,15}$")
+    tipo_identificacion: str | None = Field(default=None, pattern=TIPOS)
+
+
+class DocumentoCorregido(BaseModel):
+    numero_identificacion: str

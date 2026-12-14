@@ -3,7 +3,15 @@ from sqlalchemy.orm import Session
 
 from app.core.deps import get_db, requiere_roles
 from app.models import Usuario
-from app.schemas.vinculo import AcudienteResumen, AcudienteUpdate, PaginaAcudientes, VinculoUpdate
+from app.schemas.vinculo import (
+    AcudienteResumen,
+    AcudienteUpdate,
+    CorreccionDocumento,
+    DocumentoCorregido,
+    PaginaAcudientes,
+    VinculoUpdate,
+)
+from app.services import documento_service
 from app.services import vinculo_service as servicio
 
 router = APIRouter(prefix="/acudientes", tags=["Acudientes"])
@@ -53,3 +61,19 @@ def cambiar_parentesco(
     return servicio.cambiar_parentesco(
         db, admin, documento, documento_beneficiario, datos.vinculo, _ip(request)
     )
+
+
+@router.patch("/{documento}/documento", response_model=DocumentoCorregido)
+def corregir_documento(
+    documento: str,
+    datos: CorreccionDocumento,
+    request: Request,
+    admin: Usuario = SoloAdmin,
+    db: Session = Depends(get_db),
+):
+    """Corrige un documento mal digitado; conserva vinculos, roles y trazabilidad."""
+    nuevo = documento_service.corregir(
+        db, admin, documento, datos.numero_identificacion, datos.tipo_identificacion,
+        "acudiente", _ip(request),
+    )
+    return {"numero_identificacion": nuevo}

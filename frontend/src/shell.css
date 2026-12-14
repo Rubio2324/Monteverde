@@ -1213,3 +1213,6 @@ a.documento:hover { background: rgb(var(--luz) / 0.12); }
 }
 .persona-existente:hover { background: rgb(var(--luz) / 0.09); }
 a.btn-suave, a.btn { text-decoration: none; }
+.ayuda-campo { font-size: 0.76rem; font-weight: 500; color: var(--ambar, #fbbf24); }
+[data-tema='claro'] .ayuda-campo { color: #b45309; }
+.form-rejilla { align-items: start; }

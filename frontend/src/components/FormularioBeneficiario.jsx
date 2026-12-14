@@ -143,7 +143,8 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
     try {
       const cuerpo = armar(f)
       olvidarCatalogos() // por si se registra un barrio nuevo
-      await onEnviar(editar ? cuerpo : { numero_identificacion: f.numero_identificacion.trim(), ...cuerpo })
+      // Al editar tambien va el documento: si cambio, la pagina pide la correccion primero
+      await onEnviar({ numero_identificacion: f.numero_identificacion.trim(), ...cuerpo })
     } catch (err) {
       setError(err.message)
       setEnviando(false)
@@ -201,9 +202,13 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
                 inputMode="numeric"
                 pattern="\d{5,15}"
                 title="Entre 5 y 15 dígitos, sin puntos ni espacios"
-                disabled={editar}
                 required
               />
+              {editar && f.numero_identificacion.trim() !== inicial.numero_identificacion && (
+                <span className="ayuda-campo">
+                  Se corregirá en todos sus registros (cursos, estados, acudientes e inscripciones).
+                </span>
+              )}
             </label>
             <label>
               Nombres

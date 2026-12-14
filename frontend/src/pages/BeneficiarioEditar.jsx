@@ -14,9 +14,26 @@ export default function BeneficiarioEditar() {
     api(`/beneficiarios/${documento}`).then(setFicha).catch((e) => setError(e.message))
   }, [documento])
 
-  async function guardar(cuerpo) {
-    await api(`/beneficiarios/${documento}`, { method: 'PATCH', body: cuerpo })
-    navegar(`/beneficiarios/${documento}`)
+  async function guardar({ numero_identificacion: nuevo, ...cuerpo }) {
+    let actual = documento
+    if (nuevo && nuevo !== documento) {
+      // Documento mal digitado: se corrige primero en todos sus registros
+      await api(`/beneficiarios/${documento}/documento`, {
+        method: 'PATCH',
+        body: { numero_identificacion: nuevo },
+      })
+      actual = nuevo
+    }
+    try {
+      await api(`/beneficiarios/${actual}`, { method: 'PATCH', body: cuerpo })
+    } catch (e) {
+      // "No se envio ningun cambio" no es un error si solo se corrigio el documento
+      if (actual === documento || !/ningun cambio/i.test(e.message)) {
+        if (actual !== documento) navegar(`/beneficiarios/${actual}/editar`, { replace: true })
+        throw e
+      }
+    }
+    navegar(`/beneficiarios/${actual}`)
   }
 
   return (

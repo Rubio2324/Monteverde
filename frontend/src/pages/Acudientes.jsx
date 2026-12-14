@@ -96,6 +96,7 @@ const vacioANulo = (v) => (v.trim() === '' ? null : v.trim())
 // Edita los datos del acudiente y su parentesco con cada beneficiario
 function EditarAcudiente({ a, onCerrar, onGuardado }) {
   const [f, setF] = useState(() => ({
+    numero_identificacion: a.numero_identificacion,
     tipo_identificacion: a.tipo_identificacion,
     nombres: a.nombres,
     apellidos: a.apellidos,
@@ -114,7 +115,17 @@ function EditarAcudiente({ a, onCerrar, onGuardado }) {
     e.preventDefault()
     setError('')
     setEnviando(true)
+    let doc = a.numero_identificacion
     try {
+      const nuevoDoc = f.numero_identificacion.trim()
+      if (nuevoDoc !== a.numero_identificacion) {
+        // Documento mal digitado: se corrige en todos sus registros antes de lo demas
+        await api(`/acudientes/${a.numero_identificacion}/documento`, {
+          method: 'PATCH',
+          body: { numero_identificacion: nuevoDoc },
+        })
+        doc = nuevoDoc
+      }
       const datos = {
         tipo_identificacion: f.tipo_identificacion,
         nombres: f.nombres.trim(),
@@ -128,12 +139,12 @@ function EditarAcudiente({ a, onCerrar, onGuardado }) {
         Object.entries(datos).filter(([k, v]) => (a[k] ?? null) !== v),
       )
       if (Object.keys(cambios).length) {
-        await api(`/acudientes/${a.numero_identificacion}`, { method: 'PATCH', body: cambios })
+        await api(`/acudientes/${doc}`, { method: 'PATCH', body: cambios })
       }
       for (const h of a.hijos) {
         const nuevo = vinculos[h.numero_identificacion]
         if (nuevo !== h.vinculo) {
-          await api(`/acudientes/${a.numero_identificacion}/beneficiarios/${h.numero_identificacion}`, {
+          await api(`/acudientes/${doc}/beneficiarios/${h.numero_identificacion}`, {
             method: 'PATCH',
             body: { vinculo: nuevo },
           })
@@ -144,14 +155,17 @@ function EditarAcudiente({ a, onCerrar, onGuardado }) {
     } catch (err) {
       setError(err.message)
       setEnviando(false)
+      if (doc !== a.numero_identificacion) await onGuardado() // el documento ya quedo corregido
     }
   }
+
+  const cambiaDoc = f.numero_identificacion.trim() !== a.numero_identificacion
 
   return (
     <Dialogo
       abierto
       titulo="Editar acudiente"
-      descripcion={`${a.tipo_identificacion} ${a.numero_identificacion}. El número de documento no se puede cambiar.`}
+      descripcion={`${a.tipo_identificacion} ${a.numero_identificacion}`}
       onCerrar={onCerrar}
     >
       <form className="dialogo-form" onSubmit={guardar}>
@@ -164,7 +178,17 @@ function EditarAcudiente({ a, onCerrar, onGuardado }) {
           </label>
           <label>
             Número de documento
-            <input value={a.numero_identificacion} disabled />
+            <input
+              value={f.numero_identificacion}
+              onChange={poner('numero_identificacion')}
+              inputMode="numeric"
+              pattern="\d{5,15}"
+              title="Entre 5 y 15 dígitos, sin puntos ni espacios"
+              required
+            />
+            {cambiaDoc && (
+              <span className="ayuda-campo">Se corregirá en todos sus registros y vínculos.</span>
+            )}
           </label>
           <label>
             Nombres
