@@ -62,8 +62,16 @@ class ProgramaResumen(BaseModel):
     nombre: str
 
 
+class PreceptorActual(BaseModel):
+    numero_identificacion: str
+    nombres: str
+    apellidos: str
+    desde: date
+
+
 class BeneficiarioOut(BaseModel):
     programas: list[ProgramaResumen] = []
+    preceptor: PreceptorActual | None = None
     numero_identificacion: str
     tipo_identificacion: str
     nombres: str

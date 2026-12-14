@@ -2,8 +2,8 @@ import { api } from '../api'
 
 // Copia los nombres del catalogo, uno por linea: pegados en una opcion de la
 // pregunta "Colegio del que proviene", Google Forms crea una opcion por linea.
-export async function copiarListaFormulario() {
-  const nombres = await api('/colegios/formulario')
+export async function copiarListaFormulario(ruta = '/colegios/formulario') {
+  const nombres = await api(ruta)
   const texto = nombres.join('\n')
   try {
     await navigator.clipboard.writeText(texto)
@@ -22,3 +22,7 @@ export async function copiarListaFormulario() {
 export const AYUDA_FORMULARIO =
   'En Google Forms abre la pregunta «Colegio del que proviene», borra sus opciones y pega en la primera: ' +
   'se crea una opción por línea. Deja activada la opción «Otro».'
+
+export const AYUDA_PRECEPTORES =
+  'En Google Forms abre la pregunta «Nombre de su preceptor», borra sus opciones y pega en la primera: ' +
+  'se crea una opción por línea (incluye «Ninguno»).'

@@ -1350,3 +1350,21 @@ button.resumen-item:hover { background: rgb(var(--luz) / 0.1); border-color: rgb
 .colegio-rejilla .seccion-titulo .btn-suave { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .colegio-rejilla .seccion-titulo .btn-suave svg { width: 15px; height: 15px; }
 .colegio-rejilla .filas { max-height: 520px; overflow-y: auto; padding-right: 4px; }
+
+/* Profesor: asignar curso; Cursos: filtros por profesor y programa */
+.acciones-seccion { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.acciones-seccion .btn, .acciones-seccion .btn-suave { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 8px 14px; font-size: 0.86rem; }
+.acciones-seccion svg { width: 15px; height: 15px; }
+.confirmar-asignar { display: inline-flex; gap: 6px; }
+.filtros-selectores { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Lista con boton al lado del enlace (terminar acompanamiento) */
+.filas-con-accion > li { display: flex; align-items: center; gap: 8px; }
+.filas-con-accion > li > a { flex: 1; min-width: 0; }
+.filas-con-accion > li > .btn-suave, .filas-con-accion .confirmar-asignar .btn-suave { padding: 7px 12px; font-size: 0.82rem; white-space: nowrap; }
+
+/* Preceptor en la ficha del beneficiario */
+.dato-preceptor { display: grid; gap: 4px; }
+.dato-preceptor small { font-size: 0.78rem; font-weight: 500; }
+.dato-acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.dato-acciones .btn-suave { padding: 5px 11px; font-size: 0.8rem; }

@@ -7,20 +7,30 @@ import { atributosDocumento, errorDocumento, limpiarDocumento } from '../documen
 const TIPOS = [['CC', 'Cédula de ciudadanía'], ['CE', 'Cédula de extranjería'], ['PPT', 'Permiso por protección temporal'], ['PA', 'Pasaporte'], ['OTRO', 'Otro']]
 const NUEVA = '__nueva'
 
-// Crear o editar un profesor
-export default function EditarProfesor({ profesor, onCerrar, onGuardado }) {
+// Separa "Nombre Nombre Apellido Apellido" (como llega del formulario) en nombres y apellidos
+function dividir(completo = '') {
+  const p = completo.trim().split(/\s+/).filter(Boolean)
+  if (p.length <= 1) return [p[0] ?? '', '']
+  if (p.length <= 3) return [p[0], p.slice(1).join(' ')]
+  return [p.slice(0, 2).join(' '), p.slice(2).join(' ')]
+}
+
+// Crear o editar un profesor. Con `pendiente` (nombre elegido como preceptor en el
+// formulario) se crea como preceptor de los beneficiarios que lo eligieron.
+export default function EditarProfesor({ profesor, pendiente, onCerrar, onGuardado }) {
+  const [nombresP, apellidosP] = dividir(pendiente)
   const cat = useCatalogos()
   const [f, setF] = useState(() => ({
     numero_identificacion: profesor?.numero_identificacion ?? '',
     tipo_identificacion: profesor?.tipo_identificacion ?? 'CC',
-    nombres: profesor?.nombres ?? '',
-    apellidos: profesor?.apellidos ?? '',
+    nombres: profesor?.nombres ?? nombresP,
+    apellidos: profesor?.apellidos ?? apellidosP,
     correo: profesor?.correo ?? '',
     id_profesion: profesor?.id_profesion ? String(profesor.id_profesion) : '',
     nueva_profesion: '',
     universidad_graduacion: profesor?.universidad_graduacion ?? '',
     grado_profesion: profesor?.grado_profesion ?? '',
-    es_preceptor: profesor?.es_preceptor ?? false,
+    es_preceptor: profesor?.es_preceptor ?? !!pendiente,
     estado: profesor?.estado ?? 'activo',
   }))
   const [error, setError] = useState('')
@@ -47,7 +57,10 @@ export default function EditarProfesor({ profesor, onCerrar, onGuardado }) {
     try {
       const r = profesor
         ? await api(`/profesores/${profesor.numero_identificacion}`, { method: 'PUT', body: cuerpo })
-        : await api('/profesores', { method: 'POST', body: { ...cuerpo, numero_identificacion: f.numero_identificacion.trim() } })
+        : await api('/profesores', {
+            method: 'POST',
+            body: { ...cuerpo, numero_identificacion: f.numero_identificacion.trim(), asignar_pendiente: pendiente ?? null },
+          })
       olvidarCatalogos() // por si se creo una profesion
       onGuardado(r)
     } catch (err) {
@@ -61,7 +74,11 @@ export default function EditarProfesor({ profesor, onCerrar, onGuardado }) {
       abierto
       ancho={640}
       titulo={profesor ? 'Editar profesor' : 'Nuevo profesor'}
-      descripcion={profesor ? undefined : 'Si la persona ya está registrada (por ejemplo, como acudiente), se reutiliza su registro.'}
+      descripcion={
+        pendiente
+          ? `Llegó en el formulario como preceptor «${pendiente}». Al guardarlo queda como preceptor de los beneficiarios que lo eligieron.`
+          : profesor ? undefined : 'Si la persona ya está registrada (por ejemplo, como acudiente), se reutiliza su registro.'
+      }
       onCerrar={onCerrar}
     >
       <form className="dialogo-form" onSubmit={guardar}>

@@ -5,6 +5,7 @@ import { nombreDe, useCatalogos } from '../catalogos'
 import Acudientes from '../components/Acudientes'
 import CursosDeBeneficiario from '../components/CursosDeBeneficiario'
 import MatricularCursos from '../components/MatricularCursos'
+import ElegirPreceptor from '../components/ElegirPreceptor'
 import Estado, { ETIQUETAS } from '../components/Estado'
 import { Icono } from '../components/Iconos'
 import { Avatar, Aviso, Dialogo, Pestanas, Titulo } from '../components/UI'
@@ -138,6 +139,8 @@ export default function BeneficiarioFicha() {
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [matriculando, setMatriculando] = useState(false)
+  const [eligiendoPreceptor, setEligiendoPreceptor] = useState(false)
+  const [quitandoPreceptor, setQuitandoPreceptor] = useState(false)
   const pestana = params.get('ver') || 'resumen'
   const irA = (id) => setParams(id === 'resumen' ? {} : { ver: id }, { replace: true })
   // Lleva a la pestana de acudientes y abre de una vez la ventana para vincular uno
@@ -293,6 +296,41 @@ export default function BeneficiarioFicha() {
                 <Dato etiqueta="Religión" valor={nombreDe(cat?.religiones, ficha.id_religion)} />
                 <Dato etiqueta="Bautizado" valor={sn(ficha.bautizado)} />
                 <Dato etiqueta="Primera comunión" valor={sn(ficha.primera_comunion)} />
+                <div className="dato ancho dato-preceptor">
+                  <span>Preceptor</span>
+                  {ficha.preceptor ? (
+                    <strong>
+                      <Link to={`/profesores/${ficha.preceptor.numero_identificacion}`} className="enlace-dato">
+                        {ficha.preceptor.nombres} {ficha.preceptor.apellidos}
+                      </Link>
+                      <small className="tenue"> · desde {fecha(ficha.preceptor.desde)}</small>
+                    </strong>
+                  ) : (
+                    <strong className="tenue">Sin preceptor</strong>
+                  )}
+                  <span className="dato-acciones">
+                    <button className="btn-suave" onClick={() => setEligiendoPreceptor(true)}>
+                      {ficha.preceptor ? 'Cambiar' : 'Asignar preceptor'}
+                    </button>
+                    {ficha.preceptor && (
+                      quitandoPreceptor ? (
+                        <>
+                          <button
+                            className="btn-suave peligro"
+                            onClick={async () => {
+                              await api(`/profesores/${ficha.preceptor.numero_identificacion}/preceptuados/${documento}`, { method: 'DELETE' })
+                              setQuitandoPreceptor(false)
+                              cargar()
+                            }}
+                          >Sí, quitar</button>
+                          <button className="btn-suave" onClick={() => setQuitandoPreceptor(false)}>No</button>
+                        </>
+                      ) : (
+                        <button className="btn-suave" onClick={() => setQuitandoPreceptor(true)}>Quitar</button>
+                      )
+                    )}
+                  </span>
+                </div>
               </div>
             </section>
             <section className="glass seccion">
@@ -346,6 +384,26 @@ export default function BeneficiarioFicha() {
         {pestana === 'cursos' && (
           <CursosDeBeneficiario cursos={cursos} estado={ficha.estado} onMatricular={() => setMatriculando(true)} />
         )}
+
+      {eligiendoPreceptor && (
+        <ElegirPreceptor
+          titulo={ficha.preceptor ? 'Cambiar preceptor' : 'Asignar preceptor'}
+          descripcion={
+            ficha.preceptor
+              ? `Hoy lo acompaña ${ficha.preceptor.nombres} ${ficha.preceptor.apellidos}; ese acompañamiento termina hoy y queda en el historial.`
+              : 'Solo aparecen los profesores activos marcados como preceptores.'
+          }
+          onCerrar={() => setEligiendoPreceptor(false)}
+          onElegir={async (doc) => {
+            await api(`/profesores/${doc}/preceptuados`, {
+              method: 'POST',
+              body: { numero_identificacion_persona: documento },
+            })
+            setEligiendoPreceptor(false)
+            cargar()
+          }}
+        />
+      )}
 
       <MatricularCursos
         abierto={matriculando}

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
+import AsignarCursoProfesor from '../components/AsignarCursoProfesor'
+import AsignarPreceptuado from '../components/AsignarPreceptuado'
 import EditarProfesor from '../components/EditarProfesor'
 import Estado from '../components/Estado'
 import { Icono } from '../components/Iconos'
@@ -16,6 +18,9 @@ export default function ProfesorDetalle() {
   const [error, setError] = useState('')
   const [editando, setEditando] = useState(false)
   const [eliminando, setEliminando] = useState(false)
+  const [asignando, setAsignando] = useState(false)
+  const [acompanar, setAcompanar] = useState(false)
+  const [terminar, setTerminar] = useState(null)
 
   const cargar = useCallback(async () => {
     try {
@@ -29,6 +34,16 @@ export default function ProfesorDetalle() {
   useEffect(() => {
     cargar()
   }, [cargar])
+
+  async function terminarAcompanamiento(documentoPersona) {
+    try {
+      await api(`/profesores/${documento}/preceptuados/${documentoPersona}`, { method: 'DELETE' })
+      setTerminar(null)
+      cargar()
+    } catch (e) {
+      setError(e.message)
+    }
+  }
 
   async function eliminar() {
     try {
@@ -118,11 +133,20 @@ export default function ProfesorDetalle() {
               <p className="tenue pequeno">{plural(vigentes.length, 'curso vigente', 'cursos vigentes')}{anteriores.length ? ` · ${anteriores.length} terminados` : ''}</p>
             </div>
             {p.estado === 'activo' && (
-              <Link to="/cursos/nuevo" className="btn-suave"><Icono nombre="plus" /> Nuevo curso</Link>
+              <span className="acciones-seccion">
+                <button className="btn" onClick={() => setAsignando(true)}><Icono nombre="book" /> Asignar curso</button>
+                <Link to="/cursos/nuevo" className="btn-suave"><Icono nombre="plus" /> Nuevo curso</Link>
+              </span>
             )}
           </div>
           {p.cursos.length === 0 ? (
-            <Vacio icono="book" titulo="Sin cursos" texto="Asígnale un curso al crearlo o editarlo en la sección Cursos." />
+            <Vacio
+              icono="book"
+              titulo="Sin cursos"
+              texto={p.estado === 'activo' ? 'Asígnale un curso que ya exista o crea uno nuevo.' : 'Está inactivo: actívalo para asignarle cursos.'}
+              accion={p.estado === 'activo' ? 'Asignar curso' : undefined}
+              onAccion={p.estado === 'activo' ? () => setAsignando(true) : undefined}
+            />
           ) : (
             <ul className="filas">
               {vigentes.map(filaCurso)}
@@ -131,19 +155,32 @@ export default function ProfesorDetalle() {
           )}
         </section>
 
+        {/* Solo los preceptores acompañan beneficiarios (o si dejó de serlo, se ve su historial) */}
+        {(p.es_preceptor || p.preceptuados.length > 0) && (
         <section className="glass seccion">
           <div className="seccion-titulo">
             <div>
-              <h2>Beneficiarios que acompaña</h2>
+              <h2>Beneficiarios a cargo</h2>
               <p className="tenue pequeno">
-                {p.es_preceptor ? 'Como preceptor; se asigna desde el formulario de inscripción.' : 'No es preceptor. Puedes activarlo al editar el profesor.'}
+                {p.es_preceptor
+                  ? `Como preceptor: ${plural(actuales.length, 'beneficiario', 'beneficiarios')} hoy.`
+                  : 'Ya no es preceptor; este es su historial.'}
               </p>
             </div>
+            {p.es_preceptor && p.estado === 'activo' && (
+              <button className="btn-suave" onClick={() => setAcompanar(true)}><Icono nombre="userPlus" /> Asignar beneficiario</button>
+            )}
           </div>
           {p.preceptuados.length === 0 ? (
-            <Vacio icono="users" titulo="Ningún beneficiario" texto={p.es_preceptor ? 'Aún no acompaña a ningún beneficiario.' : 'Solo los preceptores acompañan beneficiarios.'} />
+            <Vacio
+              icono="users"
+              titulo="Ningún beneficiario"
+              texto="Asígnale los beneficiarios que acompaña. También se asignan solos cuando lo eligen en el formulario."
+              accion={p.estado === 'activo' ? 'Asignar beneficiario' : undefined}
+              onAccion={p.estado === 'activo' ? () => setAcompanar(true) : undefined}
+            />
           ) : (
-            <ul className="filas">
+            <ul className="filas filas-con-accion">
               {[...actuales, ...pasados].map((x) => (
                 <li key={`${x.numero_identificacion}-${x.fecha_inicio}`}>
                   <Link to={`/beneficiarios/${x.numero_identificacion}`}>
@@ -152,15 +189,37 @@ export default function ProfesorDetalle() {
                       <strong>{x.nombres} {x.apellidos}</strong>
                       <span>Desde {fecha(x.fecha_inicio)}{x.fecha_fin ? ` hasta ${fecha(x.fecha_fin)}` : ''}</span>
                     </span>
-                    <Estado valor={x.estado} />
+                    {x.fecha_fin ? <span className="badge b-sin">Terminó</span> : <Estado valor={x.estado} />}
                   </Link>
+                  {!x.fecha_fin && (
+                    terminar === x.numero_identificacion ? (
+                      <span className="confirmar-asignar">
+                        <button className="btn-suave peligro" onClick={() => terminarAcompanamiento(x.numero_identificacion)}>Sí, terminar</button>
+                        <button className="btn-suave" onClick={() => setTerminar(null)}>No</button>
+                      </span>
+                    ) : (
+                      <button className="btn-suave" onClick={() => setTerminar(x.numero_identificacion)} title="El acompañamiento queda en el historial con fecha de fin">Terminar</button>
+                    )
+                  )}
                 </li>
               ))}
             </ul>
           )}
         </section>
+        )}
       </div>
 
+      {acompanar && (
+        <AsignarPreceptuado
+          profesor={p}
+          actuales={actuales.map((x) => x.numero_identificacion)}
+          onCerrar={() => setAcompanar(false)}
+          onCambio={cargar}
+        />
+      )}
+      {asignando && (
+        <AsignarCursoProfesor profesor={p} onCerrar={() => setAsignando(false)} onCambio={cargar} />
+      )}
       {editando && (
         <EditarProfesor
           profesor={p}

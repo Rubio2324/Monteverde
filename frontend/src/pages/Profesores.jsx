@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useCatalogos } from '../catalogos'
+import { AYUDA_PRECEPTORES, copiarListaFormulario } from '../components/colegiosUtil'
 import EditarProfesor from '../components/EditarProfesor'
+import ElegirPreceptor from '../components/ElegirPreceptor'
 import FiltroPrograma from '../components/FiltroPrograma'
 import { Icono } from '../components/Iconos'
 import { Avatar, Pildoras, Titulo, Vacio } from '../components/UI'
@@ -18,11 +20,25 @@ export default function Profesores() {
   const [texto, setTexto] = useState('')
   const [filtro, setFiltro] = useState('activo')
   const [programa, setPrograma] = useState('')
-  const [creando, setCreando] = useState(false)
+  const [creando, setCreando] = useState(null) // {} nuevo, { pendiente } desde el formulario
+  const [asignando, setAsignando] = useState(null)
+  const [pendientes, setPendientes] = useState([])
+  const [aviso, setAviso] = useState('')
+  const [recarga, setRecarga] = useState(0)
 
   useEffect(() => {
     api('/profesores').then(setLista).catch((e) => setError(e.message))
-  }, [])
+    api('/profesores/pendientes').then(setPendientes).catch(() => {})
+  }, [recarga])
+
+  async function copiar() {
+    try {
+      const n = await copiarListaFormulario('/profesores/formulario')
+      setAviso(`Se copiaron ${plural(n, 'opción', 'opciones')}. ${AYUDA_PRECEPTORES}`)
+    } catch (e) {
+      setError(e.message)
+    }
+  }
 
   const nombrePrograma = cat?.programas.find((p) => String(p.id) === programa)?.nombre
   const visibles = useMemo(() => {
@@ -43,8 +59,45 @@ export default function Profesores() {
           <Titulo>Profesores</Titulo>
           <p>Profesores de la corporación, los cursos que dictan y los beneficiarios que acompañan como preceptores.</p>
         </div>
-        <button className="btn btn-grande" onClick={() => setCreando(true)}><Icono nombre="plus" /> Nuevo profesor</button>
+        <div className="acciones">
+          <button className="btn-suave" onClick={copiar}><Icono nombre="inbox" /> Copiar preceptores para el formulario</button>
+          <button className="btn btn-grande" onClick={() => setCreando({})}><Icono nombre="plus" /> Nuevo profesor</button>
+        </div>
       </div>
+
+      {aviso && (
+        <div className="aviso-exito aviso-cerrable" role="status">
+          <Icono nombre="check" /> <span>{aviso}</span>
+          <button className="btn-icono sin-borde" onClick={() => setAviso('')} title="Cerrar"><Icono nombre="close" /></button>
+        </div>
+      )}
+
+      {pendientes.length > 0 && (
+        <section className="glass del-formulario colegios-pendientes">
+          <span className="dato-titulo">
+            <Icono nombre="alert" /> Preceptores elegidos en el formulario que no están registrados
+          </span>
+          <p className="tenue pequeno">
+            Regístralo como profesor o, si ya existe, indícalo. En los dos casos queda como preceptor de los beneficiarios
+            que lo eligieron.
+          </p>
+          <ul className="filas">
+            {pendientes.map((x) => (
+              <li key={x.nombre}>
+                <div className="fila-estatica">
+                  <span className="fila-icono"><Icono nombre="profesor" /></span>
+                  <span className="fila-texto">
+                    <strong>{x.nombre}</strong>
+                    <span>{plural(x.respuestas, 'respuesta', 'respuestas')} · {plural(x.beneficiarios, 'beneficiario', 'beneficiarios')} sin preceptor</span>
+                  </span>
+                  <button className="btn-suave" onClick={() => setAsignando(x)}>Es uno que ya existe</button>
+                  <button className="btn" onClick={() => setCreando({ pendiente: x.nombre })}>Registrar profesor</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="filtros-fila">
         <Pildoras
@@ -124,7 +177,7 @@ export default function Profesores() {
         </table>
         {lista && visibles.length === 0 && (
           lista.length === 0 ? (
-            <Vacio icono="profesor" titulo="Aún no hay profesores" texto="Registra el primero para asignarle cursos." accion="Nuevo profesor" onAccion={() => setCreando(true)} />
+            <Vacio icono="profesor" titulo="Aún no hay profesores" texto="Registra el primero para asignarle cursos." accion="Nuevo profesor" onAccion={() => setCreando({})} />
           ) : (
             <Vacio icono="search" titulo="Sin resultados" texto="Prueba con otro nombre, filtro o programa." />
           )
@@ -133,8 +186,26 @@ export default function Profesores() {
 
       {creando && (
         <EditarProfesor
-          onCerrar={() => setCreando(false)}
+          pendiente={creando.pendiente}
+          onCerrar={() => setCreando(null)}
           onGuardado={(p) => navegar(`/profesores/${p.numero_identificacion}`)}
+        />
+      )}
+      {asignando && (
+        <ElegirPreceptor
+          titulo="Es un profesor ya registrado"
+          descripcion={`«${asignando.nombre}» se eligió como preceptor en el formulario. Elige el profesor que corresponde: queda como preceptor de ${plural(asignando.beneficiarios, 'beneficiario', 'beneficiarios')}.`}
+          soloPreceptores={false}
+          onCerrar={() => setAsignando(null)}
+          onElegir={async (doc) => {
+            const r = await api('/profesores/pendientes/asignar', {
+              method: 'POST',
+              body: { nombre: asignando.nombre, numero_identificacion_profesor: doc },
+            })
+            setAsignando(null)
+            setRecarga((n) => n + 1)
+            setAviso(`Quedó como preceptor de ${plural(r.asignados, 'beneficiario', 'beneficiarios')}. Recuerda que su nombre en el formulario debe ser igual al del sistema: copia la lista de preceptores.`)
+          }}
         />
       )}
     </>

@@ -141,6 +141,14 @@ acudiente principal" (claves `acudiente2_*`).
    uno existente; al hacerlo, sus beneficiarios quedan con el colegio. Si se
    cambia el nombre de un colegio en el sistema, hay que cambiarlo también en
    el formulario.
+   **Preceptores:** igual que los colegios. La pregunta "Nombre de su
+   preceptor" se mantiene a mano; en **Profesores** el botón "Copiar
+   preceptores para el formulario" copia "Ninguno" y los preceptores activos.
+   Los nombres elegidos en el formulario que no son un preceptor registrado
+   aparecen ahí para registrarlos o indicar que son un profesor existente; los
+   beneficiarios que lo eligieron quedan con ese preceptor. El preceptor
+   también se asigna, cambia o quita a mano desde la ficha del beneficiario o
+   la del profesor (el anterior queda en el historial con fecha de fin).
 
 7. **Coherencia de los datos:** el beneficiario sí se crea como aspirante, pero
    la respuesta pasa a `revision` con la observación correspondiente si:

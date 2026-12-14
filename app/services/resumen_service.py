@@ -106,6 +106,7 @@ def resumen_cursos(db: Session) -> dict:
                 "id_programa": c.id_programa,
                 "programa": programa,
                 "profesor": f"{nombres} {apellidos}",
+                "numero_identificacion_profesor": c.numero_identificacion_profesor,
                 "dia": c.dia,
                 "hora_inicio": c.hora_inicio,
                 "hora_fin": c.hora_fin,

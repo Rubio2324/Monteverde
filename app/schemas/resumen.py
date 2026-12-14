@@ -57,6 +57,7 @@ class CursoEstadistica(BaseModel):
     id_programa: int
     programa: str
     profesor: str
+    numero_identificacion_profesor: str | None = None
     dia: str | None
     hora_inicio: time | None
     hora_fin: time | None

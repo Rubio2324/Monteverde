@@ -115,6 +115,10 @@ export default function CursoDetalle() {
           </button>
         </div>
         <ul className="heroe-datos">
+          <li>
+            <span>Profesor</span>
+            <strong><Link to={`/profesores/${curso.numero_identificacion_profesor}`} className="enlace-dato">{curso.profesor}</Link></strong>
+          </li>
           <li><span>Inscritos</span><strong>{curso.matriculados}</strong></li>
           <li><span>Horario</span><strong>{horario(curso)}</strong></li>
           <li><span>Inicio</span><strong>{fecha(curso.fecha_inicio)}</strong></li>

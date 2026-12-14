@@ -153,11 +153,15 @@ def actualizar_curso(
                 "numero_identificacion_profesor", curso.numero_identificacion_profesor
             ),
         )
+    anterior = curso.numero_identificacion_profesor
     for campo, valor in cambios.items():
         setattr(curso, campo, valor)
+    detalle = "campos: " + ", ".join(sorted(cambios))
+    if curso.numero_identificacion_profesor != anterior:
+        detalle += f"; profesor: {anterior} -> {curso.numero_identificacion_profesor}"
     bitacora.registrar(
         db, "ACTUALIZAR_CURSO", "ok", admin.numero_identificacion,
-        recurso=f"curso:{id_curso}", ip=ip, detalle="campos: " + ", ".join(sorted(cambios)),
+        recurso=f"curso:{id_curso}", ip=ip, detalle=detalle,
     )
     _guardar(db)
     return _curso_de(db, id_curso)

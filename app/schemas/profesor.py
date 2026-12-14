@@ -26,6 +26,8 @@ class ProfesorIn(BaseModel):
 
 class ProfesorCreate(ProfesorIn):
     numero_identificacion: Documento
+    # Nombre con el que llego como preceptor en el formulario: sus beneficiarios quedan con el
+    asignar_pendiente: str | None = Field(default=None, max_length=300)
 
     @model_validator(mode="after")
     def documento_valido(self):
@@ -69,3 +71,26 @@ class ProfesorDetalle(BaseModel):
     programas: list[str]
     cursos: list[CursoDeProfesor]
     preceptuados: list[Preceptuado]
+
+
+class AsignarPreceptuado(BaseModel):
+    numero_identificacion_persona: str = Field(min_length=3, max_length=20)
+
+
+class PreceptuadoAsignado(BaseModel):
+    anterior: str | None  # preceptor que lo acompanaba antes, si habia otro
+
+
+class PreceptorPendiente(BaseModel):
+    nombre: str  # como lo eligieron o escribieron en el formulario
+    respuestas: int
+    beneficiarios: int  # beneficiarios sin preceptor que lo mencionaron
+
+
+class AsignarPreceptorPendiente(BaseModel):
+    nombre: str = Field(min_length=1, max_length=300)
+    numero_identificacion_profesor: str = Field(min_length=3, max_length=20)
+
+
+class Asignados(BaseModel):
+    asignados: int

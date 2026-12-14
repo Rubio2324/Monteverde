@@ -9,6 +9,7 @@ from app.models.enums import EstadoProceso
 from app.repositories import catalogo_repository as catalogos
 from app.repositories import formulario_repository as formularios
 from app.repositories import persona_repository as repo
+from app.repositories import profesor_repository as profesores
 from app.schemas.beneficiario import BeneficiarioCreate, BeneficiarioUpdate
 from app.services import auditoria_service as bitacora
 from app.schemas.validadores import error_documento
@@ -65,6 +66,16 @@ def _ficha_de(db: Session, documento: str) -> dict:
     ficha["programas"] = [
         {"id_programa": i, "nombre": n} for i, n in repo.programas_de(db, [documento])[documento]
     ]
+    actual = profesores.preceptor_actual_con_nombre(db, documento)
+    ficha["preceptor"] = (
+        {
+            "numero_identificacion": actual[1].numero_identificacion,
+            "nombres": actual[1].nombres,
+            "apellidos": actual[1].apellidos,
+            "desde": actual[0].fecha_inicio,
+        }
+        if actual else None
+    )
     return ficha
 
 

@@ -143,3 +143,43 @@ def usuario_libre(db: Session, documento: str) -> bool:
             UsuarioRol.numero_identificacion == documento
         )) == 0
     )
+
+
+def preceptor_actual(db: Session, documento_persona: str) -> PreceptorPersona | None:
+    """Acompanamiento vigente (sin fecha de fin) de un beneficiario."""
+    return db.scalar(
+        select(PreceptorPersona).where(
+            PreceptorPersona.numero_identificacion_persona == documento_persona,
+            PreceptorPersona.fecha_fin.is_(None),
+        )
+    )
+
+
+def preceptor_actual_con_nombre(db: Session, documento_persona: str):
+    return db.execute(
+        select(PreceptorPersona, Usuario)
+        .join(Usuario, Usuario.numero_identificacion == PreceptorPersona.id_preceptor)
+        .where(
+            PreceptorPersona.numero_identificacion_persona == documento_persona,
+            PreceptorPersona.fecha_fin.is_(None),
+        )
+    ).first()
+
+
+def inscripciones_con_persona(db: Session):
+    from app.models import InscripcionFormulario
+
+    return db.execute(
+        select(InscripcionFormulario, Persona)
+        .join(Persona, Persona.numero_identificacion == InscripcionFormulario.numero_identificacion)
+        .where(InscripcionFormulario.estado_procesamiento.notin_(("duplicada", "descartada")))
+    ).all()
+
+
+def preceptores_activos(db: Session):
+    return db.execute(
+        select(Profesor, Usuario)
+        .join(Usuario, Usuario.numero_identificacion == Profesor.numero_identificacion)
+        .where(Profesor.es_preceptor.is_(True), Profesor.estado == "activo")
+        .order_by(Usuario.nombres, Usuario.apellidos)
+    ).all()

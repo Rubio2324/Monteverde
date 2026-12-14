@@ -231,7 +231,7 @@ function TarjetaCurso({ c, hoy, i }) {
         <span className="curso-icono"><Icono nombre="book" /></span>
         <div className="curso-nombre">
           <Link to={`/cursos/${c.id_curso}`}>{c.nombre}</Link>
-          <span>{c.programa} · {c.profesor}</span>
+          <span>{c.programa}</span>
         </div>
         <span className="estado-curso"><span className="leyenda-punto" />{NOMBRE_ESTADO[c.estado]}</span>
       </div>
@@ -258,6 +258,12 @@ function TarjetaCurso({ c, hoy, i }) {
       </div>
 
       <ul className="curso-datos">
+        <li>
+          <Icono nombre="profesor" />
+          {c.numero_identificacion_profesor ? (
+            <Link to={`/profesores/${c.numero_identificacion_profesor}`} className="enlace-dato" title="Ver profesor">{c.profesor}</Link>
+          ) : c.profesor}
+        </li>
         <li><Icono nombre="calendar" />{horario(c)}</li>
         <li>
           <Icono nombre="check" />
@@ -293,6 +299,7 @@ export default function Cursos() {
   const [error, setError] = useState('')
   const [estado, setEstado] = useState('todos')
   const [programa, setPrograma] = useState('')
+  const [profesor, setProfesor] = useState('')
 
   useEffect(() => {
     let vigente = true
@@ -305,9 +312,18 @@ export default function Cursos() {
   }, [])
 
   const delPrograma = useMemo(
-    () => (datos?.cursos ?? []).filter((c) => !programa || String(c.id_programa) === programa),
-    [datos, programa],
+    () =>
+      (datos?.cursos ?? []).filter(
+        (c) => (!programa || String(c.id_programa) === programa) && (!profesor || c.numero_identificacion_profesor === profesor),
+      ),
+    [datos, programa, profesor],
   )
+  // Profesores que tienen cursos, para el filtro
+  const profesores = useMemo(() => {
+    const vistos = new Map()
+    for (const c of datos?.cursos ?? []) vistos.set(c.numero_identificacion_profesor, c.profesor)
+    return [...vistos].sort((a, b) => a[1].localeCompare(b[1]))
+  }, [datos])
   const visibles = delPrograma.filter((c) => estado === 'todos' || c.estado === estado)
   const cuenta = (valor) => delPrograma.filter((c) => c.estado === valor).length
 
@@ -384,12 +400,18 @@ export default function Cursos() {
                 })),
               ]}
             />
-            <select value={programa} onChange={(e) => setPrograma(e.target.value)} aria-label="Filtrar por programa">
-              <option value="">Todos los programas</option>
-              {cat?.programas.map((p) => (
-                <option key={p.id} value={p.id}>{p.nombre}</option>
-              ))}
-            </select>
+            <div className="filtros-selectores">
+              <select value={profesor} onChange={(e) => setProfesor(e.target.value)} aria-label="Filtrar por profesor">
+                <option value="">Todos los profesores</option>
+                {profesores.map(([doc, nombre]) => <option key={doc} value={doc}>{nombre}</option>)}
+              </select>
+              <select value={programa} onChange={(e) => setPrograma(e.target.value)} aria-label="Filtrar por programa">
+                <option value="">Todos los programas</option>
+                {cat?.programas.map((p) => (
+                  <option key={p.id} value={p.id}>{p.nombre}</option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="cursos-rejilla">
