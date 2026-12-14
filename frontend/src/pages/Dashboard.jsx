@@ -151,7 +151,7 @@ function Pasos({ r }) {
   const pasos = [
     {
       titulo: 'Recibir inscripciones',
-      texto: 'Llegan solas desde el formulario cada minuto.',
+      texto: 'Se traen del formulario con «Importar respuestas».',
       valor: null,
       a: '/inscripciones',
       accion: 'Ver inscripciones',

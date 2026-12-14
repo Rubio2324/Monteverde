@@ -26,6 +26,7 @@ TITULOS = [
     ("tipo_documento", "Tipo de documento del aspirante"),
     ("documento", "Número de documento del aspirante"),
     ("fecha_nacimiento", "Fecha de nacimiento del aspirante"),
+    ("es_menor", "¿El aspirante es menor de edad?"),
     ("telefono", "Teléfono de contacto del aspirante"),
     ("correo", "Correo electrónico del aspirante"),
     ("direccion", "Dirección de residencia"),

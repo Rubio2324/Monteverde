@@ -18,6 +18,7 @@ from app.repositories import catalogo_repository as catalogos
 from app.repositories import formulario_repository as formularios
 from app.repositories import persona_repository as personas
 from app.repositories import vinculo_repository as vinculos
+from app.schemas.validadores import limpiar_telefono
 from app.services import auditoria_service as bitacora
 from app.services.beneficiario_service import _es_menor
 
@@ -45,6 +46,48 @@ def _mismo_nombre(usuario: Usuario, nombres: str, apellidos: str) -> bool:
     return normalizar(f"{usuario.nombres} {usuario.apellidos}") == normalizar(
         f"{nombres} {apellidos}"
     )
+
+
+def _edad(nacimiento: date) -> int:
+    hoy = date.today()
+    return hoy.year - nacimiento.year - ((hoy.month, hoy.day) < (nacimiento.month, nacimiento.day))
+
+
+# Documento de identidad colombiano segun la edad: (tipo, edad minima, edad maxima, descripcion)
+_EDADES_DOCUMENTO = {
+    "RC": (0, 6, "El registro civil se usa hasta los 6 años"),
+    "TI": (7, 17, "La tarjeta de identidad corresponde a personas de 7 a 17 años"),
+    "CC": (18, 200, "La cédula de ciudadanía es para mayores de edad"),
+}
+
+
+def _incoherencias(d: dict, nacimiento: date) -> list[str]:
+    """Datos que no cuadran entre si. No impiden crear el registro, pero lo dejan en revision."""
+    motivos = []
+    edad = _edad(nacimiento)
+    tipo = mapeo.tipo_documento(d.get("tipo_documento"))
+    if tipo in _EDADES_DOCUMENTO:
+        minimo, maximo, regla = _EDADES_DOCUMENTO[tipo]
+        if not minimo <= edad <= maximo:
+            motivos.append(f"{regla}, pero según la fecha de nacimiento tiene {edad} años")
+    respuesta = normalizar(d.get("es_menor"))
+    if respuesta:
+        dice_menor = respuesta.startswith("si")
+        if dice_menor != (edad < 18):
+            motivos.append(
+                f"Respondió que {'es' if dice_menor else 'no es'} menor de edad, "
+                f"pero según la fecha de nacimiento tiene {edad} años"
+            )
+    return motivos
+
+
+def _telefono(valor, etiqueta: str, avisos: list[str]) -> str | None:
+    """Telefono limpio o None; si trae letras u otros simbolos se avisa y no se guarda."""
+    try:
+        return limpiar_telefono(valor)
+    except ValueError:
+        avisos.append(f"{etiqueta}: telefono invalido ({valor}); no se guardo")
+        return None
 
 
 def _acudiente(
@@ -85,7 +128,7 @@ def _acudiente(
             "ocupacion": d.get(f"{clave}_ocupacion"),
             "estado_civil": d.get(f"{clave}_estado_civil"),
             "nivel_escolar": d.get(f"{clave}_nivel_escolar"),
-            "telefono": d.get(f"{clave}_telefono"),
+            "telefono": _telefono(d.get(f"{clave}_telefono"), etiqueta, avisos),
             "correo": correo,
             "id_barrio": id_barrio,
         },
@@ -118,6 +161,7 @@ def _procesar(db: Session, d: dict, avisos: list[str]) -> tuple[str, list[str]]:
 
     existente = personas.obtener_usuario(db, documento)
     persona = personas.obtener_persona(db, documento)
+    # Duplicados: el sistema los detecta y nunca los admite por su cuenta
     if es_nuevo and existente is not None:
         mismo = (
             persona is not None
@@ -125,14 +169,25 @@ def _procesar(db: Session, d: dict, avisos: list[str]) -> tuple[str, list[str]]:
             and persona.fecha_nacimiento == nacimiento
         )
         if mismo:
-            # Ya estaba registrado (por ejemplo, lo registraron a mano antes de que
-            # llegara la respuesta): no hay nada que revisar ni se modifica nada
-            avisos.append("Ya estaba registrado con los mismos datos; no se modifico nada")
-            return documento, []
+            raise EnRevision(
+                f"Respuesta duplicada: {existente.nombres} {existente.apellidos} ya está "
+                "registrado con este documento y los mismos datos; no se creó ni se modificó nada"
+            )
         raise EnRevision(
-            "Se marco como nuevo, pero el documento ya existe con otro nombre "
-            "o fecha de nacimiento"
+            f"Duplicado: el documento ya está registrado a nombre de {existente.nombres} "
+            f"{existente.apellidos} (otro nombre o fecha de nacimiento); no se creó ni se modificó nada"
         )
+    if es_nuevo:
+        parecido = next(
+            (u for u in personas.nacidos_el(db, nacimiento) if _mismo_nombre(u, nombres, apellidos)),
+            None,
+        )
+        if parecido is not None:
+            raise EnRevision(
+                f"Posible duplicado: ya existe {parecido.nombres} {parecido.apellidos} con la misma "
+                f"fecha de nacimiento y otro documento ({parecido.tipo_identificacion} "
+                f"{parecido.numero_identificacion}); no se creó"
+            )
     if not es_nuevo:
         if existente is None or persona is None:
             raise EnRevision("Se marco como antiguo, pero el documento no existe")
@@ -173,9 +228,11 @@ def _procesar(db: Session, d: dict, avisos: list[str]) -> tuple[str, list[str]]:
     id_barrio = barrio.id_barrio if barrio else None
     id_institucion = institucion.id_institucion if institucion else None
 
+    telefono = _telefono(d.get("telefono"), "Aspirante", avisos)
+
     if not es_nuevo:
         actualizar = {
-            "telefono": d.get("telefono"),
+            "telefono": telefono,
             "correo": correo,
             "direccion": d.get("direccion"),
             "grado": d.get("grado"),
@@ -186,7 +243,7 @@ def _procesar(db: Session, d: dict, avisos: list[str]) -> tuple[str, list[str]]:
             if valor is not None:
                 setattr(persona, campo, valor)
         db.flush()
-        return documento, []
+        return documento, _incoherencias(d, nacimiento)
 
     if not d.get("tipo_documento"):
         avisos.append("Falta el tipo de documento")
@@ -204,7 +261,7 @@ def _procesar(db: Session, d: dict, avisos: list[str]) -> tuple[str, list[str]]:
             "direccion": d.get("direccion"),
             "id_barrio": id_barrio,
             "correo": correo,
-            "telefono": d.get("telefono"),
+            "telefono": telefono,
             "estrato_socioeconomico": mapeo.estrato(d.get("estrato")),
             "id_eps": eps.id_eps if eps else None,
             "id_religion": religion.id_religion if religion else None,
@@ -225,7 +282,7 @@ def _procesar(db: Session, d: dict, avisos: list[str]) -> tuple[str, list[str]]:
     else:
         vinculos.inscribir_programa(db, programa.id_programa, documento)
 
-    revision: list[str] = []
+    revision: list[str] = _incoherencias(d, nacimiento)
     vinculados = [
         _acudiente(db, d, clave, etiqueta, documento, id_barrio, avisos, revision)
         for clave, etiqueta in (
@@ -364,16 +421,31 @@ def detalle(db: Session, admin_documento: str, id_inscripcion: int, ip):
         recurso=f"inscripcion:{id_inscripcion}", ip=ip,
     )
     db.commit()
-    beneficiario = None
-    fila = personas.obtener(db, registro.numero_identificacion) if registro.numero_identificacion else None
-    if fila is not None:
+    def resumen(fila):
         _, usuario, estado = fila
-        beneficiario = {
+        return {
             "numero_identificacion": usuario.numero_identificacion,
             "nombres": usuario.nombres,
             "apellidos": usuario.apellidos,
             "estado": estado.value if hasattr(estado, "value") else estado,
         }
+
+    beneficiario = posible = None
+    fila = personas.obtener(db, registro.numero_identificacion) if registro.numero_identificacion else None
+    if fila is not None:
+        beneficiario = resumen(fila)
+    else:
+        # Mismo nombre y fecha de nacimiento con otro documento (p. ej. paso de TI a CC)
+        d = mapeo.mapear_fila(registro.datos or {})
+        nacimiento = mapeo.parsear_fecha(d.get("fecha_nacimiento"))
+        if nacimiento and d.get("nombres") and d.get("apellidos"):
+            parecido = next(
+                (u for u in personas.nacidos_el(db, nacimiento)
+                 if _mismo_nombre(u, d["nombres"], d["apellidos"])),
+                None,
+            )
+            if parecido is not None:
+                posible = resumen(personas.obtener(db, parecido.numero_identificacion))
     return {
         "id": registro.id,
         "id_respuesta": registro.id_respuesta,
@@ -384,6 +456,7 @@ def detalle(db: Session, admin_documento: str, id_inscripcion: int, ip):
         "fecha_importacion": registro.fecha_importacion,
         "datos": registro.datos,
         "beneficiario": beneficiario,
+        "posible_duplicado": posible,
     }
 
 

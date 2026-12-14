@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 from app.models.enums import EstadoProceso
 from app.schemas.beneficiario import CORREO, TIPOS
+from app.schemas.validadores import Telefono
 
 
 class AcudienteCreate(BaseModel):
@@ -12,7 +13,7 @@ class AcudienteCreate(BaseModel):
     nombres: str = Field(min_length=1, max_length=120)
     apellidos: str = Field(min_length=1, max_length=120)
     vinculo: str = Field(min_length=1, max_length=50)
-    telefono: str | None = Field(default=None, max_length=30)
+    telefono: Telefono = None
     correo: str | None = Field(default=None, max_length=150, pattern=CORREO)
     ocupacion: str | None = Field(default=None, max_length=120)
     estado_civil: str | None = Field(default=None, max_length=30)
@@ -65,7 +66,7 @@ class AcudienteUpdate(BaseModel):
     tipo_identificacion: str | None = Field(default=None, pattern=TIPOS)
     nombres: str | None = Field(default=None, min_length=1, max_length=120)
     apellidos: str | None = Field(default=None, min_length=1, max_length=120)
-    telefono: str | None = Field(default=None, max_length=30)
+    telefono: Telefono = None
     correo: str | None = Field(default=None, max_length=150, pattern=CORREO)
     ocupacion: str | None = Field(default=None, max_length=120)
 

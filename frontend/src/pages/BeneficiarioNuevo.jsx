@@ -20,7 +20,7 @@ export default function BeneficiarioNuevo() {
       <div className="cabecera">
         <div>
           <Titulo>Nuevo beneficiario</Titulo>
-          <p>Registro manual. Para inscripciones nuevas lo normal es que lleguen solas desde el formulario.</p>
+          <p>Registro manual. Para inscripciones nuevas lo normal es importarlas desde el formulario.</p>
         </div>
       </div>
       <FormularioBeneficiario modo="crear" onEnviar={guardar} cancelarA="/beneficiarios" />

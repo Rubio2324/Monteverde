@@ -15,7 +15,13 @@ export function setToken(token) {
 function mensaje(detail, estado) {
   if (typeof detail === 'string') return detail
   if (Array.isArray(detail)) {
-    return detail.map((d) => `${(d.loc || []).slice(1).join('.')}: ${d.msg}`).join(' | ')
+    return detail
+      .map((d) => {
+        // Los mensajes propios del backend ya dicen que campo fallo
+        if (d.msg?.startsWith('Value error, ')) return d.msg.slice('Value error, '.length)
+        return `${(d.loc || []).slice(1).join('.')}: ${d.msg}`
+      })
+      .join(' | ')
   }
   return `Error ${estado}`
 }

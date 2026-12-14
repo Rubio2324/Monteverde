@@ -26,6 +26,8 @@ class InscripcionDetalle(InscripcionItem):
     datos: dict
     # Beneficiario que ya existe con el documento de la respuesta (si hay uno)
     beneficiario: BeneficiarioDeInscripcion | None = None
+    # Si el documento no existe: alguien con el mismo nombre y fecha de nacimiento
+    posible_duplicado: BeneficiarioDeInscripcion | None = None
 
 
 class PaginaInscripciones(BaseModel):

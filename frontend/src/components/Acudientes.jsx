@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { TIPOS_ACUDIENTE, VINCULOS } from './acudientesDatos'
+import EditarAcudiente from './EditarAcudiente'
 import { Icono } from './Iconos'
+import { soloTelefono } from '../util'
 import { Avatar, Dialogo, Vacio } from './UI'
 import { Link } from 'react-router-dom'
 
-export const VINCULOS = ['Madre', 'Padre', 'Abuela', 'Abuelo', 'Tía', 'Tío', 'Hermana', 'Hermano', 'Tutor legal', 'Otro']
-export const TIPOS_ACUDIENTE = ['CC', 'CE', 'PPT', 'PA', 'TI', 'OTRO']
 const VACIO = {
   numero_identificacion: '',
   tipo_identificacion: 'CC',
@@ -17,8 +18,9 @@ const VACIO = {
   ocupacion: '',
 }
 
-export default function Acudientes({ documento, lista, onCambio, menor, abrirVincular, onVincularAbierto }) {
+export default function Acudientes({ documento, beneficiario, lista, onCambio, menor, abrirVincular, onVincularAbierto }) {
   const [abierto, setAbierto] = useState(false)
+  const [editando, setEditando] = useState(null)
 
   // Los botones "Vincular acudiente" de los avisos llegan con ?vincular=1: abre la ventana
   useEffect(() => {
@@ -121,7 +123,12 @@ export default function Acudientes({ documento, lista, onCambio, menor, abrirVin
                     <button type="button" className="btn-suave" onClick={() => setQuitar(null)}>No</button>
                   </>
                 ) : (
-                  <button type="button" className="btn-suave" onClick={() => setQuitar(a.numero_identificacion)}>Quitar</button>
+                  <>
+                    <button type="button" className="btn-suave" onClick={() => setEditando(a)}>
+                      <Icono nombre="lapiz" /> Editar
+                    </button>
+                    <button type="button" className="btn-suave" onClick={() => setQuitar(a.numero_identificacion)}>Quitar</button>
+                  </>
                 )}
               </div>
             </li>
@@ -129,6 +136,23 @@ export default function Acudientes({ documento, lista, onCambio, menor, abrirVin
         </ul>
       )}
       {error && !abierto && <div className="alerta" role="alert">{error}</div>}
+
+      {editando && (
+        <EditarAcudiente
+          // En la ficha solo se edita el parentesco con este beneficiario
+          a={{
+            ...editando,
+            hijos: [{
+              numero_identificacion: documento,
+              nombres: beneficiario?.nombres ?? '',
+              apellidos: beneficiario?.apellidos ?? '',
+              vinculo: editando.vinculo,
+            }],
+          }}
+          onCerrar={() => setEditando(null)}
+          onGuardado={onCambio}
+        />
+      )}
 
       <Dialogo
         abierto={abierto}
@@ -164,7 +188,13 @@ export default function Acudientes({ documento, lista, onCambio, menor, abrirVin
             </label>
             <label>
               Teléfono
-              <input value={f.telefono} onChange={poner('telefono')} maxLength={30} />
+              <input
+                value={f.telefono}
+                onChange={(e) => setF({ ...f, telefono: soloTelefono(e.target.value) })}
+                inputMode="tel"
+                pattern="\+?\d{7,15}"
+                title="Solo números, entre 7 y 15 dígitos"
+              />
             </label>
             <label>
               Correo

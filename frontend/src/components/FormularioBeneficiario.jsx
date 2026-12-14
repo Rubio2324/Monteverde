@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { olvidarCatalogos, useCatalogos } from '../catalogos'
+import { soloTelefono } from '../util'
 import { Icono } from './Iconos'
 
 const TIPOS = [
@@ -247,7 +248,13 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
           <div className="form-rejilla">
             <label>
               Teléfono
-              <input value={f.telefono} onChange={poner('telefono')} maxLength={30} inputMode="tel" />
+              <input
+                value={f.telefono}
+                onChange={(e) => setF({ ...f, telefono: soloTelefono(e.target.value) })}
+                inputMode="tel"
+                pattern="\+?\d{7,15}"
+                title="Solo números, entre 7 y 15 dígitos"
+              />
             </label>
             <label>
               Correo

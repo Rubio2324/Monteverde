@@ -223,7 +223,7 @@ export default function Preferencias() {
         <section className="glass seccion aparecer" style={{ '--i': 3 }}>
           <h2>Sistema</h2>
           <ul className="sistema-datos">
-            <li><span>Inscripciones</span><strong>Importación automática desde Google Forms</strong></li>
+            <li><span>Inscripciones</span><strong>Importación desde Google Forms con el botón «Importar respuestas»</strong></li>
             <li><span>Atajo de búsqueda</span><strong><kbd>Ctrl</kbd> + <kbd>K</kbd></strong></li>
             <li><span>Versión</span><strong>Prototipo · Trabajo de grado 2026</strong></li>
           </ul>

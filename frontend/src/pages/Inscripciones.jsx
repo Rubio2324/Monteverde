@@ -73,11 +73,11 @@ export default function Inscripciones() {
         <div>
           <Titulo>Inscripciones</Titulo>
           <p>
-            Las respuestas del formulario llegan solas cada minuto. Revisa aquí las que necesitan atención.
+            Pulsa «Importar respuestas» para traer las nuevas del formulario. Los duplicados y los datos que no cuadran quedan en revisión.
           </p>
         </div>
         <button className="btn btn-grande" onClick={importar} disabled={importando}>
-          <Icono nombre="refresh" /> {importando ? 'Importando…' : 'Importar ahora'}
+          <Icono nombre="refresh" /> {importando ? 'Importando…' : 'Importar respuestas'}
         </button>
       </div>
 

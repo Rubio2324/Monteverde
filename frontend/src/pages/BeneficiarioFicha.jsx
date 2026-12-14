@@ -299,6 +299,7 @@ export default function BeneficiarioFicha() {
         {pestana === 'acudientes' && (
           <Acudientes
             documento={documento}
+            beneficiario={ficha}
             lista={acudientes}
             onCambio={cargar}
             menor={menor}

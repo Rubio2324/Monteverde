@@ -16,15 +16,16 @@ respuesta se ignora.
 1. La persona responde el formulario y lo envía.
 2. Google guarda la respuesta en la hoja de cálculo vinculada (pestaña
    `Respuestas`).
-3. El sistema revisa la hoja cada minuto (importación automática) y procesa
-   solo las respuestas nuevas. El administrador también puede pulsar
-   "Importar respuestas" para hacerlo en el momento.
+3. El administrador pulsa **Importar respuestas** en el módulo Inscripciones y
+   el sistema procesa solo las respuestas nuevas de la hoja. Por decisión de
+   Monte Verde no hay importación automática (`IMPORTACION_AUTOMATICA_SEGUNDOS=0`;
+   un valor mayor la reactiva cada N segundos).
 4. Cada respuesta queda en `inscripcion_formulario` con uno de estos estados:
 
 | Estado | Significado |
 |---|---|
 | `procesada` | Se creó o actualizó el beneficiario. Puede tener avisos (por ejemplo, barrio no encontrado en el catálogo). |
-| `revision` | Se necesita que el administrador revise el caso: el documento ya existe, los datos de un "antiguo" no coinciden con su registro, o el documento de un acudiente ya existe con otro nombre. |
+| `revision` | El administrador debe revisar el caso: duplicado (el documento ya existe, o alguien con el mismo nombre y fecha de nacimiento tiene otro documento), datos de un "antiguo" que no coinciden con su registro, documento de un acudiente registrado con otro nombre, o datos incoherentes (tipo de documento o respuesta "¿es menor de edad?" que no corresponden a la edad). Cuando lo resuelve, la marca como **atendida** (queda `procesada` y conserva el motivo). |
 | `error` | La respuesta no se pudo procesar (no autorizó el tratamiento de datos, documento o fecha inválidos). |
 | `descartada` | El administrador la revisó y la cerró. |
 
@@ -107,8 +108,12 @@ acudiente principal" (claves `acudiente2_*`).
 1. **Autorización:** si no se autorizó el tratamiento de datos, la respuesta
    queda en `error`, no se crea nada en el sistema y de la respuesta solo se
    conserva la marca temporal (los demás datos se descartan).
-2. **Aspirante nuevo:** si el documento ya existe en el sistema, la respuesta
-   pasa a `revision` y no se modifica nada.
+2. **Duplicados (aspirante nuevo):** el sistema nunca los admite por su cuenta;
+   la respuesta pasa a `revision` y no se crea ni se modifica nada cuando:
+   - el documento ya existe (con los mismos datos: "respuesta duplicada"; con
+     otro nombre o fecha: "duplicado"), o
+   - ya existe alguien con el mismo nombre y fecha de nacimiento pero otro
+     documento ("posible duplicado", p. ej. pasó de TI a CC).
 3. **Aspirante antiguo:** solo se actualizan teléfono, correo, dirección,
    barrio, colegio y grado, y **solo si los nombres, los apellidos y la fecha
    de nacimiento coinciden** con el registro existente. Si no coinciden, pasa a
@@ -123,7 +128,17 @@ acudiente principal" (claves `acudiente2_*`).
 6. **Catálogos:** barrio, colegio, religión y EPS se buscan por nombre (sin
    tildes ni mayúsculas). Si no se encuentran, el dato queda en
    `observaciones` y la respuesta se marca con un aviso.
-7. **Respuestas editadas:** el formulario no permite editar respuestas después
+7. **Coherencia de los datos:** el beneficiario sí se crea como aspirante, pero
+   la respuesta pasa a `revision` con la observación correspondiente si:
+   - el tipo de documento no corresponde a la edad (registro civil hasta los
+     6 años, tarjeta de identidad de 7 a 17, cédula de ciudadanía desde los 18), o
+   - la respuesta a "¿El aspirante es menor de edad?" no coincide con la edad
+     calculada a partir de la fecha de nacimiento.
+   Google Forms no permite validar una pregunta contra otra, por eso esta
+   revisión la hace el sistema.
+8. **Teléfonos:** se aceptan solo números (7 a 15 dígitos, `+` opcional); si
+   trae letras se importa sin el teléfono y con un aviso.
+9. **Respuestas editadas:** el formulario no permite editar respuestas después
    de enviarlas, porque el sistema importa cada respuesta una sola vez.
 
 ## 5. Pendientes de validar con Monte Verde

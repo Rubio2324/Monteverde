@@ -32,3 +32,6 @@ export function hace(iso) {
   }
   return new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
 }
+
+// Telefono: solo digitos y un + opcional al inicio (las letras no se dejan escribir)
+export const soloTelefono = (v) => v.replace(/[^\d+]/g, '').replace(/(?!^)\+/g, '').slice(0, 16)

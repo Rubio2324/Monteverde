@@ -163,3 +163,14 @@ def crear(db: Session, datos_usuario: dict, datos_persona: dict) -> None:
     if rol is not None:
         db.add(UsuarioRol(numero_identificacion=documento, id_rol=rol.id_rol))
     db.flush()
+
+
+def nacidos_el(db: Session, nacimiento: date) -> list[Usuario]:
+    """Usuarios cuya ficha tiene esa fecha de nacimiento (para detectar posibles duplicados)."""
+    return list(
+        db.scalars(
+            select(Usuario)
+            .join(Persona, Persona.numero_identificacion == Usuario.numero_identificacion)
+            .where(Persona.fecha_nacimiento == nacimiento)
+        )
+    )

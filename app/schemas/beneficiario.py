@@ -3,6 +3,7 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import EstadoPersona, EstadoProceso, Localidad
+from app.schemas.validadores import Telefono
 
 CORREO = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 TIPOS = r"^(TI|CC|RC|CE|PPT|PA|OTRO)$"
@@ -16,7 +17,7 @@ class DatosPersona(BaseModel):
     localidad: Localidad | None = None
     barrio: str | None = Field(default=None, max_length=120)
     correo: str | None = Field(default=None, max_length=150, pattern=CORREO)
-    telefono: str | None = Field(default=None, max_length=30)
+    telefono: Telefono = None
     estrato_socioeconomico: int | None = Field(default=None, ge=0, le=6)
     id_eps: int | None = None
     id_religion: int | None = None

@@ -17,7 +17,8 @@ class Settings(BaseSettings):
     google_hoja_rango: str = "Respuestas de formulario 1"
     google_credenciales: str = "credentials/google-service-account.json"
     # Cada cuantos segundos se revisa la hoja; 0 desactiva la importacion automatica
-    importacion_automatica_segundos: int = 60
+    # 0 = solo se importa con el boton "Importar respuestas" (decision de Monte Verde)
+    importacion_automatica_segundos: int = 0
 
     model_config = SettingsConfigDict(env_file=".env")
 

@@ -62,8 +62,11 @@ export default function InscripcionDetalle() {
 
   const procesada = ins.estado_procesamiento === 'procesada'
   const descartable = DESCARTABLES.includes(ins.estado_procesamiento)
-  // El backend dice si ya hay un beneficiario con el documento de la respuesta
+  // El backend dice si ya hay un beneficiario con el documento de la respuesta, o
+  // alguien con el mismo nombre y fecha de nacimiento pero otro documento
   const existente = ins.beneficiario
+  const parecido = !existente ? ins.posible_duplicado : null
+  const persona = existente || parecido
 
   return (
     <>
@@ -102,23 +105,27 @@ export default function InscripcionDetalle() {
             </div>
           </div>
 
-          {descartable && existente && (
+          {descartable && persona && (
             <div className="mini-form">
-              <span className="dato-titulo">Ya registrado con este documento</span>
-              <Link to={`/beneficiarios/${existente.numero_identificacion}`} className="persona-existente">
-                <Avatar nombres={existente.nombres} apellidos={existente.apellidos} />
+              <span className="dato-titulo">
+                {existente ? 'Beneficiario con este documento' : 'Posible duplicado: mismo nombre y fecha de nacimiento'}
+              </span>
+              <Link to={`/beneficiarios/${persona.numero_identificacion}`} className="persona-existente">
+                <Avatar nombres={persona.nombres} apellidos={persona.apellidos} />
                 <span className="fila-texto">
-                  <strong>{existente.nombres} {existente.apellidos}</strong>
-                  <span>{existente.numero_identificacion}</span>
+                  <strong>{persona.nombres} {persona.apellidos}</strong>
+                  <span>{persona.numero_identificacion}</span>
                 </span>
-                <Estado valor={existente.estado} />
+                <Estado valor={persona.estado} />
               </Link>
               <p className="tenue pequeno">
-                Revisa en su ficha que sea la misma persona y corrige lo que haga falta. Cuando
-                termines, marca esta respuesta como atendida para que deje de pedir revisión.
+                {existente
+                  ? 'Revisa su ficha: confirma que sea la misma persona y corrige lo que el motivo señala. Cuando termines, marca esta respuesta como atendida para que deje de pedir revisión.'
+                  : 'Si es la misma persona con un documento nuevo (por ejemplo, pasó de TI a CC), corrige el documento en su ficha y marca esta respuesta como atendida. Si es otra persona, regístrala.'}
               </p>
               <div className="fila-acciones">
-                <Link to={`/beneficiarios/${existente.numero_identificacion}`} className="btn-suave">Ir a la ficha</Link>
+                <Link to={`/beneficiarios/${persona.numero_identificacion}`} className="btn-suave">Ir a la ficha</Link>
+                {parecido && <Link to="/beneficiarios/nuevo" className="btn-suave">Es otra persona: registrar</Link>}
                 <button className="btn" onClick={() => cerrar('atender')} disabled={enviando}>
                   {enviando ? 'Guardando…' : 'Marcar como atendida'}
                 </button>
@@ -128,7 +135,7 @@ export default function InscripcionDetalle() {
               </div>
             </div>
           )}
-          {descartable && !existente && (
+          {descartable && !persona && (
             <div className="mini-form">
               <p className="tenue pequeno">
                 No hay ningún beneficiario con este documento. Si la respuesta es válida, regístralo:
