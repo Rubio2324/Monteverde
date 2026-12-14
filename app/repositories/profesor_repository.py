@@ -42,10 +42,11 @@ def resumen(db: Session, hoy: date) -> dict[str, dict]:
         d = datos.get(curso.numero_identificacion_profesor)
         if d is None:
             continue
-        d["programas"].add(programa)
         d["cursos"] += 1
+        # El programa del profesor sale de los cursos que da hoy (no hay campo propio)
         if curso.fecha_fin is None or curso.fecha_fin >= hoy:
             d["cursos_vigentes"] += 1
+            d["programas"].add(programa)
     for preceptor, total in db.execute(
         select(PreceptorPersona.id_preceptor, func.count())
         .where(PreceptorPersona.fecha_fin.is_(None))

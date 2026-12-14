@@ -46,7 +46,8 @@ def _detalle(db: Session, documento: str) -> dict:
         "grado_profesion": profesor.grado_profesion,
         "es_preceptor": profesor.es_preceptor,
         "estado": profesor.estado,
-        "programas": sorted({c["programa"] for c in cursos}),
+        # El programa del profesor sale de los cursos vigentes que da
+        "programas": sorted({c["programa"] for c in cursos if c["vigente"]}),
         "cursos": cursos,
         "preceptuados": [
             {

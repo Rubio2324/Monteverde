@@ -151,7 +151,7 @@ export default function Profesores() {
                 <td>
                   {p.programas.length ? (
                     <span className="programas-celda">{p.programas.map((n) => <span key={n} className="pildora-programa">{n}</span>)}</span>
-                  ) : <span className="tenue">Sin cursos</span>}
+                  ) : <span className="tenue">Sin cursos vigentes</span>}
                 </td>
                 <td className="col-conteo">
                   <span className={`celda-conteo${p.cursos_vigentes ? '' : ' cero'}`} title={`${plural(p.cursos, 'curso', 'cursos')} en total`}>

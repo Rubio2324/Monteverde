@@ -117,7 +117,7 @@ export default function ProfesorDetalle() {
           <li><span>Profesión</span><strong>{p.profesion || '—'}</strong></li>
           <li><span>Grado</span><strong>{p.grado_profesion || '—'}</strong></li>
           <li><span>Universidad</span><strong>{p.universidad_graduacion || '—'}</strong></li>
-          <li><span>Programas</span><strong>{p.programas.join(', ') || '—'}</strong></li>
+          <li><span>Programas</span><strong title="Salen de los cursos vigentes que da">{p.programas.join(', ') || 'Sin cursos vigentes'}</strong></li>
           <li><span>Cursos vigentes</span><strong>{vigentes.length}</strong></li>
           {p.es_preceptor && <li><span>Acompaña</span><strong>{actuales.length}</strong></li>}
         </ul>
@@ -135,7 +135,7 @@ export default function ProfesorDetalle() {
             {p.estado === 'activo' && (
               <span className="acciones-seccion">
                 <button className="btn" onClick={() => setAsignando(true)}><Icono nombre="book" /> Asignar curso</button>
-                <Link to="/cursos/nuevo" className="btn-suave"><Icono nombre="plus" /> Nuevo curso</Link>
+                <Link to={`/cursos/nuevo?profesor=${p.numero_identificacion}`} className="btn-suave"><Icono nombre="plus" /> Nuevo curso</Link>
               </span>
             )}
           </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { useCatalogos } from '../catalogos'
 import { DIAS } from '../util'
@@ -23,8 +23,11 @@ export default function CursoEditor() {
   const editar = Boolean(id)
   const navegar = useNavigate()
   const cat = useCatalogos()
+  const [params] = useSearchParams()
+  // Desde la ficha de un profesor (/cursos/nuevo?profesor=doc) llega ya elegido
+  const delProfesor = editar ? null : params.get('profesor')
   const [profesores, setProfesores] = useState([])
-  const [f, setF] = useState(VACIO)
+  const [f, setF] = useState(() => ({ ...VACIO, numero_identificacion_profesor: delProfesor ?? '' }))
   const [cargando, setCargando] = useState(editar)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -81,11 +84,11 @@ export default function CursoEditor() {
     }
   }
 
-  const volver = editar ? `/cursos/${id}` : '/cursos'
+  const volver = editar ? `/cursos/${id}` : delProfesor ? `/profesores/${delProfesor}` : '/cursos'
 
   return (
     <>
-      <Link to={volver} className="volver">← {editar ? 'Volver al curso' : 'Cursos'}</Link>
+      <Link to={volver} className="volver">← {editar ? 'Volver al curso' : delProfesor ? 'Volver al profesor' : 'Cursos'}</Link>
       <div className="cabecera">
         <div>
           <Titulo>{editar ? 'Editar curso' : 'Nuevo curso'}</Titulo>
