@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { olvidarCatalogos, useCatalogos } from '../catalogos'
+import { incoherencias } from '../coherencia'
 import { soloTelefono } from '../util'
 import { Icono } from './Iconos'
 
@@ -56,7 +57,8 @@ const aTexto = (v) => (v === null || v === undefined ? '' : String(v))
 function desdeFicha(ficha) {
   const f = { ...VACIO }
   for (const k of Object.keys(VACIO)) {
-    f[k] = k === 'autoriza_tratamiento_datos' ? !!ficha[k] : aTexto(ficha[k])
+    // Lo que no venga (p. ej. al precargar desde una inscripcion) conserva el valor por defecto
+    f[k] = k === 'autoriza_tratamiento_datos' ? !!ficha[k] : ficha[k] == null ? VACIO[k] : aTexto(ficha[k])
   }
   return f
 }
@@ -114,8 +116,17 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
   // Barrios ya registrados en la localidad elegida, como sugerencias
   const sugerencias = (cat?.barrios ?? []).filter((b) => b.localidad === f.localidad)
 
+  // Datos que no cuadran entre si (tipo de documento vs. edad, sacramentos)
+  const incoherente = incoherencias(f)
+  const reglaDelPaso = { 0: incoherente.documento, 2: incoherente.sacramentos }
+
   // Revisa los campos de un paso; si algo falla lo muestra y devuelve false
   function valido(i) {
+    if (reglaDelPaso[i]) {
+      setPaso(i)
+      setError(`Corrige antes de continuar: ${reglaDelPaso[i]}`)
+      return false
+    }
     const caja = pasos.current[i]
     if (!caja) return true
     const campos = [...caja.querySelectorAll('input, select, textarea')]
@@ -229,6 +240,9 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
                 max={NACIMIENTO_MAX}
                 required
               />
+              {incoherente.documento && (
+                <span className="ayuda-campo">{incoherente.documento} Revisa el tipo de documento o la fecha.</span>
+              )}
             </label>
             <label className="check campo-ancho tarjeta-check">
               <input
@@ -342,6 +356,7 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
             <label>
               Primera comunión
               {sino('primera_comunion')}
+              {incoherente.sacramentos && <span className="ayuda-campo">{incoherente.sacramentos}</span>}
             </label>
           </div>
         ) })}

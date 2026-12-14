@@ -131,11 +131,16 @@ acudiente principal" (claves `acudiente2_*`).
 7. **Coherencia de los datos:** el beneficiario sí se crea como aspirante, pero
    la respuesta pasa a `revision` con la observación correspondiente si:
    - el tipo de documento no corresponde a la edad (registro civil hasta los
-     6 años, tarjeta de identidad de 7 a 17, cédula de ciudadanía desde los 18), o
+     6 años, tarjeta de identidad de 7 a 17, cédula de ciudadanía desde los 18),
    - la respuesta a "¿El aspirante es menor de edad?" no coincide con la edad
-     calculada a partir de la fecha de nacimiento.
+     calculada a partir de la fecha de nacimiento, o
+   - marca primera comunión sin bautismo.
    Google Forms no permite validar una pregunta contra otra, por eso esta
-   revisión la hace el sistema.
+   revisión la hace el sistema. Las mismas reglas (`app/services/coherencia.py`)
+   se aplican al registro y la edición manual, donde no se deja guardar hasta
+   corregirlas; al registrar desde una inscripción aparecen en el aviso
+   "Completa estos datos a mano", y la ficha de un beneficiario incoherente
+   muestra el aviso "Hay datos que no cuadran".
 8. **Teléfonos:** se aceptan solo números (7 a 15 dígitos, `+` opcional); si
    trae letras se importa sin el teléfono y con un aviso.
 9. **Respuestas editadas:** el formulario no permite editar respuestas después

@@ -36,6 +36,16 @@ def listar(
     return servicio.listar(db, admin.numero_identificacion, estado, page, size, _ip(request))
 
 
+@router.get("/{id_inscripcion}/prellenado")
+def prellenado(
+    id_inscripcion: int,
+    admin: Usuario = SoloAdmin,
+    db: Session = Depends(get_db),
+):
+    """Datos de la respuesta para precargar el registro manual del beneficiario."""
+    return servicio.prellenado(db, admin.numero_identificacion, id_inscripcion)
+
+
 @router.get("/{id_inscripcion}", response_model=InscripcionDetalle)
 def ver(
     id_inscripcion: int,

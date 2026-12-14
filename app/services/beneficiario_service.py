@@ -11,6 +11,7 @@ from app.repositories import formulario_repository as formularios
 from app.repositories import persona_repository as repo
 from app.schemas.beneficiario import BeneficiarioCreate, BeneficiarioUpdate
 from app.services import auditoria_service as bitacora
+from app.services import coherencia
 
 E = EstadoProceso
 
@@ -110,6 +111,13 @@ def _nacimiento_valido(nacimiento: date) -> None:
         raise ReglaNegocio("La fecha de nacimiento debe ser de un año anterior al actual")
 
 
+def _coherente(tipo, nacimiento, bautizado, primera_comunion) -> None:
+    # Mismas reglas que el importador; aqui no se deja guardar hasta corregirlo
+    motivos = coherencia.incoherencias(tipo, nacimiento, bautizado, primera_comunion)
+    if motivos:
+        raise ReglaNegocio(". ".join(motivos))
+
+
 def _resolver_barrio(db: Session, campos: dict) -> None:
     """Convierte localidad + nombre del barrio en id_barrio, creando el barrio si no existe."""
     if "barrio" not in campos and "localidad" not in campos:
@@ -128,6 +136,10 @@ def registrar(db: Session, admin: Usuario, datos: BeneficiarioCreate, ip):
     if repo.obtener_usuario(db, datos.numero_identificacion) is not None:
         raise Conflicto("Ya existe una persona con ese documento")
     _nacimiento_valido(datos.fecha_nacimiento)
+    _coherente(
+        datos.tipo_identificacion, datos.fecha_nacimiento,
+        datos.bautizado, datos.primera_comunion,
+    )
     if _es_menor(datos.fecha_nacimiento) and not datos.autoriza_tratamiento_datos:
         raise ReglaNegocio(
             "Para un menor se exige la autorizacion de tratamiento de datos "
@@ -169,6 +181,14 @@ def actualizar(db: Session, admin: Usuario, documento: str, datos: BeneficiarioU
     nacimiento = cambios.get("fecha_nacimiento")
     if nacimiento is not None:
         _nacimiento_valido(nacimiento)
+    # Se valida el resultado final (lo que cambia + lo que ya tenia)
+    final = lambda campo, actual: cambios[campo] if campo in cambios else actual
+    _coherente(
+        final("tipo_identificacion", usuario.tipo_identificacion),
+        final("fecha_nacimiento", persona.fecha_nacimiento),
+        final("bautizado", persona.bautizado),
+        final("primera_comunion", persona.primera_comunion),
+    )
     _resolver_barrio(db, cambios)
     for campo, valor in cambios.items():
         setattr(usuario if campo in CAMPOS_USUARIO else persona, campo, valor)

@@ -20,6 +20,7 @@ from app.repositories import persona_repository as personas
 from app.repositories import vinculo_repository as vinculos
 from app.schemas.validadores import limpiar_telefono
 from app.services import auditoria_service as bitacora
+from app.services import coherencia
 from app.services.beneficiario_service import _es_menor
 
 DOC = re.compile(r"^\d{5,15}$")
@@ -48,28 +49,13 @@ def _mismo_nombre(usuario: Usuario, nombres: str, apellidos: str) -> bool:
     )
 
 
-def _edad(nacimiento: date) -> int:
-    hoy = date.today()
-    return hoy.year - nacimiento.year - ((hoy.month, hoy.day) < (nacimiento.month, nacimiento.day))
-
-
-# Documento de identidad colombiano segun la edad: (tipo, edad minima, edad maxima, descripcion)
-_EDADES_DOCUMENTO = {
-    "RC": (0, 6, "El registro civil se usa hasta los 6 años"),
-    "TI": (7, 17, "La tarjeta de identidad corresponde a personas de 7 a 17 años"),
-    "CC": (18, 200, "La cédula de ciudadanía es para mayores de edad"),
-}
-
-
 def _incoherencias(d: dict, nacimiento: date) -> list[str]:
     """Datos que no cuadran entre si. No impiden crear el registro, pero lo dejan en revision."""
-    motivos = []
-    edad = _edad(nacimiento)
-    tipo = mapeo.tipo_documento(d.get("tipo_documento"))
-    if tipo in _EDADES_DOCUMENTO:
-        minimo, maximo, regla = _EDADES_DOCUMENTO[tipo]
-        if not minimo <= edad <= maximo:
-            motivos.append(f"{regla}, pero según la fecha de nacimiento tiene {edad} años")
+    edad = coherencia.edad(nacimiento)
+    bautizado, comunion = mapeo.sacramentos(d.get("sacramentos"))
+    motivos = coherencia.incoherencias(
+        mapeo.tipo_documento(d.get("tipo_documento")), nacimiento, bautizado, comunion
+    )
     respuesta = normalizar(d.get("es_menor"))
     if respuesta:
         dice_menor = respuesta.startswith("si")
@@ -489,3 +475,74 @@ def descartar(db: Session, admin_documento: str, id_inscripcion: int, ip):
     )
     db.commit()
     return registro
+
+
+def prellenado(db: Session, admin_documento: str, id_inscripcion: int) -> dict:
+    """Datos de una respuesta del formulario listos para el formulario de registro manual.
+
+    Usa el mismo mapeo que la importacion; lo que no se reconoce (catalogos, telefono)
+    se deja vacio y se informa en `pendientes` para que el administrador lo complete.
+    """
+    registro = formularios.obtener(db, id_inscripcion)
+    if registro is None:
+        raise NoEncontrado("Inscripcion no encontrada")
+    d = mapeo.mapear_fila(registro.datos or {})
+    pendientes: list[str] = []
+
+    def catalogo(clave, buscar, etiqueta, atributo):
+        valor = d.get(clave)
+        if not valor:
+            return None
+        encontrado = buscar(db, valor)
+        if encontrado is None:
+            pendientes.append(f"{etiqueta} no está en el catálogo: {valor}")
+            return None
+        return getattr(encontrado, atributo)
+
+    nacimiento = mapeo.parsear_fecha(d.get("fecha_nacimiento"))
+    localidad = mapeo.localidad(d.get("localidad"))
+    if d.get("localidad") and localidad is None:
+        pendientes.append(f"Localidad no reconocida: {d['localidad']}")
+    try:
+        telefono = limpiar_telefono(d.get("telefono"))
+    except ValueError:
+        telefono = None
+        pendientes.append(f"Teléfono inválido: {d.get('telefono')}")
+    correo = d.get("correo")
+    if correo and not mapeo.correo_valido(correo):
+        pendientes.append(f"Correo inválido: {correo}")
+        correo = None
+    bautizado, comunion = mapeo.sacramentos(d.get("sacramentos"))
+    tipo = mapeo.tipo_documento(d.get("tipo_documento")) if d.get("tipo_documento") else None
+    pendientes += [
+        f"Revisa: {m}" for m in coherencia.incoherencias(tipo, nacimiento, bautizado, comunion)
+    ]
+
+    bitacora.registrar(
+        db, "CONSULTAR_INSCRIPCION", "ok", admin_documento,
+        recurso=f"inscripcion:{id_inscripcion}", ip=None, detalle="prellenado de registro",
+    )
+    db.commit()
+    return {
+        "tipo_identificacion": tipo,
+        "numero_identificacion": solo_digitos(d.get("documento")) or None,
+        "nombres": d.get("nombres"),
+        "apellidos": d.get("apellidos"),
+        "fecha_nacimiento": nacimiento.isoformat() if nacimiento else None,
+        "autoriza_tratamiento_datos": mapeo.es_si(d.get("autorizacion")),
+        "telefono": telefono,
+        "correo": correo,
+        "direccion": d.get("direccion"),
+        "localidad": localidad.value if localidad else None,
+        "barrio": d.get("barrio"),
+        "estrato_socioeconomico": mapeo.estrato(d.get("estrato")),
+        "id_eps": catalogo("eps", catalogos.buscar_eps, "EPS", "id_eps"),
+        "id_religion": catalogo("religion", catalogos.buscar_religion, "Religión", "id_religion"),
+        "id_institucion": catalogo("colegio", catalogos.buscar_institucion, "Colegio", "id_institucion"),
+        "bautizado": bautizado,
+        "primera_comunion": comunion,
+        "grado": d.get("grado"),
+        "foto_url": d.get("foto"),
+        "boletin_url": d.get("boletin"),
+        "pendientes": pendientes,
+    }

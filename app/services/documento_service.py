@@ -16,6 +16,7 @@ from app.core.errors import Conflicto, NoEncontrado, ReglaNegocio
 from app.db.base import Base
 from app.models import Acudiente, InscripcionFormulario, Persona, Usuario
 from app.services import auditoria_service as bitacora
+from app.services import coherencia
 
 DOCUMENTO = re.compile(r"^\d{5,15}$")
 LLAVE = "numero_identificacion"
@@ -74,6 +75,10 @@ def corregir(
         raise Conflicto(f"Ya existe una persona con el documento {nuevo}")
 
     tipo_anterior = usuario.tipo_identificacion
+    if tipo and rol == "beneficiario":
+        motivos = coherencia.incoherencias(tipo, db.get(Persona, actual).fecha_nacimiento)
+        if motivos:
+            raise ReglaNegocio(". ".join(motivos))
     if tipo:
         usuario.tipo_identificacion = tipo
     db.flush()

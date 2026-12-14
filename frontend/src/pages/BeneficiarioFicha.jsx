@@ -8,6 +8,7 @@ import Estado, { ETIQUETAS } from '../components/Estado'
 import { Icono } from '../components/Iconos'
 import { Avatar, Aviso, Dialogo, Pestanas, Titulo } from '../components/UI'
 import { useResumen } from '../resumen'
+import { incoherencias } from '../coherencia'
 
 // Mismas transiciones que valida el backend
 const TRANSICIONES = {
@@ -56,6 +57,17 @@ function SiguientePaso({ ficha, acudientes, cursos, menor, onCambiarEstado, irA,
     return (
       <Aviso tono="error" icono="alert" titulo="Sin autorización de tratamiento de datos">
         Según la Ley 1581 de 2012 se necesita la autorización del titular o de su representante. Regístrala editando la ficha.
+      </Aviso>
+    )
+  }
+  const { documento, sacramentos } = incoherencias(ficha)
+  if (documento || sacramentos) {
+    return (
+      <Aviso
+        tono="error" icono="alert" titulo="Hay datos que no cuadran"
+        accion={<Link to={`/beneficiarios/${ficha.numero_identificacion}/editar`} className="btn-suave">Corregir datos</Link>}
+      >
+        {[documento, sacramentos].filter(Boolean).join(' ')}
       </Aviso>
     )
   }

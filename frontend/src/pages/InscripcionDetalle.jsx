@@ -125,7 +125,7 @@ export default function InscripcionDetalle() {
               </p>
               <div className="fila-acciones">
                 <Link to={`/beneficiarios/${persona.numero_identificacion}`} className="btn-suave">Ir a la ficha</Link>
-                {parecido && <Link to="/beneficiarios/nuevo" className="btn-suave">Es otra persona: registrar</Link>}
+                {parecido && <Link to={`/beneficiarios/nuevo?inscripcion=${ins.id}`} className="btn-suave">Es otra persona: registrar</Link>}
                 <button className="btn" onClick={() => cerrar('atender')} disabled={enviando}>
                   {enviando ? 'Guardando…' : 'Marcar como atendida'}
                 </button>
@@ -143,7 +143,7 @@ export default function InscripcionDetalle() {
                 respuesta queda atendida automáticamente. Si no aplica, descártala.
               </p>
               <div className="fila-acciones">
-                <Link to="/beneficiarios/nuevo" className="btn-suave">Registrar beneficiario</Link>
+                <Link to={`/beneficiarios/nuevo?inscripcion=${ins.id}`} className="btn-suave">Registrar beneficiario</Link>
                 <button className="btn-suave peligro" onClick={() => cerrar('descartar')} disabled={enviando}>
                   {enviando ? 'Descartando…' : 'Descartar respuesta'}
                 </button>
