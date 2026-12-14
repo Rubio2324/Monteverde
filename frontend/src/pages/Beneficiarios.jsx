@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import Estado, { ETIQUETAS } from '../components/Estado'
+import FiltroPrograma from '../components/FiltroPrograma'
 import { Icono } from '../components/Iconos'
 import { Avatar, Pildoras, Titulo, Vacio } from '../components/UI'
 import { useResumen } from '../resumen'
@@ -15,11 +16,13 @@ export default function Beneficiarios() {
   const [texto, setTexto] = useState(params.get('q') ?? '')
   const [busqueda, setBusqueda] = useState(params.get('q') ?? '')
   const [estado, setEstado] = useState(params.get('estado') ?? '')
+  const [programa, setPrograma] = useState(params.get('programa') ?? '')
 
   // El buscador de la barra superior y los enlaces del Inicio llegan por la URL
   useEffect(() => {
     setTexto(params.get('q') ?? '')
     setEstado(params.get('estado') ?? '')
+    setPrograma(params.get('programa') ?? '')
     setPage(1)
   }, [params])
   const [page, setPage] = useState(1)
@@ -39,7 +42,10 @@ export default function Beneficiarios() {
     let vigente = true
     const params = new URLSearchParams({ page, size: TAMANO })
     if (busqueda) params.set('q', busqueda)
-    if (estado) params.set('estado', estado)
+    // "En revision" no es un estado del proceso: son los que tienen alguna alerta
+    if (estado === 'revision') params.set('revision', 'true')
+    else if (estado) params.set('estado', estado)
+    if (programa) params.set('id_programa', programa)
     setError('')
     api(`/beneficiarios?${params}`)
       .then((d) => vigente && setDatos(d))
@@ -47,7 +53,7 @@ export default function Beneficiarios() {
     return () => {
       vigente = false
     }
-  }, [busqueda, estado, page])
+  }, [busqueda, estado, programa, page])
 
   const paginas = datos ? Math.max(1, Math.ceil(datos.total / datos.size)) : 1
 
@@ -56,7 +62,7 @@ export default function Beneficiarios() {
       <div className="cabecera">
         <div>
           <Titulo>Beneficiarios</Titulo>
-          <p>{datos ? `${datos.total} ${estado ? `en estado ${ETIQUETAS[estado]?.toLowerCase()}` : 'registrados'}${busqueda ? ` que coinciden con “${busqueda}”` : ''}` : 'Cargando…'}</p>
+          <p>{datos ? `${datos.total} ${estado === 'revision' ? 'en revisión' : estado ? `en estado ${ETIQUETAS[estado]?.toLowerCase()}` : 'registrados'}${busqueda ? ` que coinciden con “${busqueda}”` : ''}` : 'Cargando…'}</p>
         </div>
         <Link to="/beneficiarios/nuevo" className="btn btn-grande"><Icono nombre="userPlus" /> Nuevo beneficiario</Link>
       </div>
@@ -76,6 +82,7 @@ export default function Beneficiarios() {
             clase: `e-${valor}`,
             cuenta: resumen?.por_estado.find((e) => e.clave === valor)?.total,
           })),
+          { valor: 'revision', nombre: 'En revisión', clase: 'e-revision', cuenta: resumen?.beneficiarios_en_revision },
         ]}
       />
 
@@ -88,6 +95,7 @@ export default function Beneficiarios() {
             onChange={(e) => setTexto(e.target.value)}
           />
         </div>
+        <FiltroPrograma valor={programa} onCambio={(v) => { setPrograma(v); setPage(1) }} />
       </div>
 
       {error && <div className="alerta" role="alert">{error}</div>}
@@ -98,6 +106,7 @@ export default function Beneficiarios() {
             <tr>
               <th>Nombre</th>
               <th>Documento</th>
+              <th>Programa</th>
               <th>Grado</th>
               <th className="col-conteo">Acudientes</th>
               <th className="col-conteo">Cursos</th>
@@ -114,6 +123,15 @@ export default function Beneficiarios() {
                   </span>
                 </td>
                 <td className="doc">{b.tipo_identificacion} {b.numero_identificacion}</td>
+                <td>
+                  {b.programas?.length ? (
+                    <span className="programas-celda">
+                      {b.programas.map((p) => <span key={p} className="pildora-programa">{p}</span>)}
+                    </span>
+                  ) : (
+                    <span className="sin-programa">Sin programa</span>
+                  )}
+                </td>
                 <td>{b.grado || '—'}</td>
                 <td className="col-conteo">
                   <span className={`celda-conteo${b.acudientes ? '' : ' cero'}`} title={`${b.acudientes} acudiente${b.acudientes === 1 ? '' : 's'}`}>
@@ -125,14 +143,23 @@ export default function Beneficiarios() {
                     <Icono nombre="book" /> {b.cursos}
                   </span>
                 </td>
-                <td><Estado valor={b.estado} /></td>
+                <td>
+                  <span className="estado-celda">
+                    <Estado valor={b.estado} />
+                    {b.alertas?.length > 0 && (
+                      <span className="badge b-revision badge-icono" title={b.alertas.join(' · ')}>
+                        <Icono nombre="alert" /> En revisión
+                      </span>
+                    )}
+                  </span>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
         {datos && datos.items.length === 0 && (
-          busqueda || estado ? (
-            <Vacio icono="search" titulo="Sin resultados" texto="Prueba con otro nombre, documento o estado." />
+          busqueda || estado || programa ? (
+            <Vacio icono="search" titulo="Sin resultados" texto="Prueba con otro nombre, documento, estado o programa." />
           ) : (
             <Vacio
               icono="users"

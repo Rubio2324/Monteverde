@@ -5,6 +5,7 @@ import EditarAcudiente from '../components/EditarAcudiente'
 import Estado from '../components/Estado'
 import { Icono } from '../components/Iconos'
 import { Avatar, Titulo, Vacio } from '../components/UI'
+import FiltroPrograma from '../components/FiltroPrograma'
 
 const TAMANO = 24
 
@@ -94,6 +95,7 @@ export default function Acudientes() {
   const [params, setParams] = useSearchParams()
   const [texto, setTexto] = useState(params.get('q') ?? '')
   const [busqueda, setBusqueda] = useState(params.get('q') ?? '')
+  const [programa, setPrograma] = useState('')
   const [page, setPage] = useState(1)
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
@@ -114,8 +116,9 @@ export default function Acudientes() {
   const cargar = useCallback(() => {
     const consulta = new URLSearchParams({ page, size: TAMANO })
     if (busqueda) consulta.set('q', busqueda)
+    if (programa) consulta.set('id_programa', programa)
     return api(`/acudientes?${consulta}`)
-  }, [busqueda, page])
+  }, [busqueda, programa, page])
 
   useEffect(() => {
     let vigente = true
@@ -153,14 +156,15 @@ export default function Acudientes() {
             onChange={(e) => setTexto(e.target.value)}
           />
         </div>
+        <FiltroPrograma valor={programa} onCambio={(v) => { setPrograma(v); setPage(1) }} />
       </div>
 
       {error && <div className="alerta" role="alert">{error}</div>}
 
       {datos && datos.items.length === 0 && (
         <section className="glass">
-          {busqueda ? (
-            <Vacio icono="search" titulo="Sin resultados" texto="Prueba con otro nombre o documento." />
+          {busqueda || programa ? (
+            <Vacio icono="search" titulo="Sin resultados" texto="Prueba con otro nombre, documento o programa." />
           ) : (
             <Vacio
               icono="familia"

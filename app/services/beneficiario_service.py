@@ -25,7 +25,7 @@ TRANSICIONES = {
 }
 
 CAMPOS_USUARIO = {"tipo_identificacion", "nombres", "apellidos"}
-NO_NULOS = CAMPOS_USUARIO | {"autoriza_tratamiento_datos"}
+NO_NULOS = CAMPOS_USUARIO | {"autoriza_tratamiento_datos", "programas"}
 CAMPOS_PERSONA = [
     "fecha_nacimiento", "direccion", "id_barrio", "correo", "telefono",
     "estrato_socioeconomico", "id_eps", "id_religion", "bautizado",
@@ -60,7 +60,20 @@ def _ficha_de(db: Session, documento: str) -> dict:
     fila = repo.obtener(db, documento)
     if fila is None:
         raise NoEncontrado("Beneficiario no encontrado")
-    return _ficha(*fila)
+    ficha = _ficha(*fila)
+    ficha["programas"] = [
+        {"id_programa": i, "nombre": n} for i, n in repo.programas_de(db, [documento])[documento]
+    ]
+    return ficha
+
+
+def _validar_programas(db: Session, ids) -> set[int]:
+    pedidos = set(ids)
+    if not pedidos:
+        raise ReglaNegocio("Elige al menos un programa")
+    if repo.programas_existentes(db, pedidos) != pedidos:
+        raise ReglaNegocio("Alguno de los programas elegidos no existe")
+    return pedidos
 
 
 def _guardar(db: Session) -> None:
@@ -74,9 +87,11 @@ def _guardar(db: Session) -> None:
         )
 
 
-def listar(db: Session, admin: Usuario, q, estado, id_programa, page, size, ip):
-    total, filas = repo.listar(db, q, estado, id_programa, page, size)
-    conteos = repo.conteos(db, [u.numero_identificacion for _, u, _ in filas])
+def listar(db: Session, admin: Usuario, q, estado, id_programa, page, size, ip, revision=False):
+    total, filas = repo.listar(db, q, estado, id_programa, page, size, revision)
+    documentos = [u.numero_identificacion for _, u, _ in filas]
+    conteos = repo.conteos(db, documentos)
+    programas = repo.programas_de(db, documentos)
     items = [
         {
             "numero_identificacion": u.numero_identificacion,
@@ -87,6 +102,15 @@ def listar(db: Session, admin: Usuario, q, estado, id_programa, page, size, ip):
             "estado": e,
             "acudientes": conteos[u.numero_identificacion][0],
             "cursos": conteos[u.numero_identificacion][1],
+            "programas": [n for _, n in programas[u.numero_identificacion]],
+            "alertas": coherencia.alertas(
+                tipo=u.tipo_identificacion, nacimiento=p.fecha_nacimiento,
+                bautizado=p.bautizado, primera_comunion=p.primera_comunion,
+                autoriza=p.autoriza_tratamiento_datos, estado=e,
+                acudientes=conteos[u.numero_identificacion][0],
+                cursos=conteos[u.numero_identificacion][1],
+                programas=len(programas[u.numero_identificacion]),
+            ),
         }
         for p, u, e in filas
     ]
@@ -148,13 +172,16 @@ def registrar(db: Session, admin: Usuario, datos: BeneficiarioCreate, ip):
             "Para un menor se exige la autorizacion de tratamiento de datos "
             "del representante legal"
         )
-    campos = datos.model_dump()
+    programas = _validar_programas(db, datos.programas)
+    campos = datos.model_dump(exclude={"programas"})
     _resolver_barrio(db, campos)
     datos_usuario = {
         k: campos.pop(k)
         for k in ("numero_identificacion", "tipo_identificacion", "nombres", "apellidos")
     }
     repo.crear(db, datos_usuario, campos)
+    for id_programa in programas:
+        repo.agregar_programa(db, datos.numero_identificacion, id_programa)
     bitacora.registrar(
         db, "CREAR_BENEFICIARIO", "ok", admin.numero_identificacion,
         recurso=datos.numero_identificacion, ip=ip,
@@ -170,6 +197,20 @@ def registrar(db: Session, admin: Usuario, datos: BeneficiarioCreate, ip):
     return _ficha_de(db, datos.numero_identificacion)
 
 
+def _cambiar_programas(db: Session, documento: str, nuevos: set[int]) -> None:
+    actuales = {i for i, _ in repo.programas_de(db, [documento])[documento]}
+    for id_programa in actuales - nuevos:
+        # No se puede sacar de un programa mientras este matriculado en cursos de ese programa
+        if repo.tiene_cursos_en_programa(db, documento, id_programa):
+            nombre = dict(repo.programas_de(db, [documento])[documento])[id_programa]
+            raise ReglaNegocio(
+                f"No se puede quitar el programa {nombre}: está matriculado en cursos de ese programa"
+            )
+        repo.quitar_programa(db, documento, id_programa)
+    for id_programa in nuevos - actuales:
+        repo.agregar_programa(db, documento, id_programa)
+
+
 def actualizar(db: Session, admin: Usuario, documento: str, datos: BeneficiarioUpdate, ip):
     persona = repo.obtener_persona(db, documento)
     usuario = repo.obtener_usuario(db, documento)
@@ -178,6 +219,7 @@ def actualizar(db: Session, admin: Usuario, documento: str, datos: BeneficiarioU
     cambios = datos.model_dump(exclude_unset=True)
     if not cambios:
         raise ReglaNegocio("No se envio ningun cambio")
+    campos_cambiados = ", ".join(sorted(cambios))
     for campo in NO_NULOS & cambios.keys():
         if cambios[campo] is None:
             raise ReglaNegocio(f"El campo {campo} no puede quedar vacio")
@@ -193,11 +235,13 @@ def actualizar(db: Session, admin: Usuario, documento: str, datos: BeneficiarioU
         final("primera_comunion", persona.primera_comunion),
     )
     _resolver_barrio(db, cambios)
+    if "programas" in cambios:
+        _cambiar_programas(db, documento, _validar_programas(db, cambios.pop("programas")))
     for campo, valor in cambios.items():
         setattr(usuario if campo in CAMPOS_USUARIO else persona, campo, valor)
     bitacora.registrar(
         db, "ACTUALIZAR_BENEFICIARIO", "ok", admin.numero_identificacion,
-        recurso=documento, ip=ip, detalle="campos: " + ", ".join(sorted(cambios)),
+        recurso=documento, ip=ip, detalle="campos: " + campos_cambiados,
     )
     _guardar(db)
     return _ficha_de(db, documento)

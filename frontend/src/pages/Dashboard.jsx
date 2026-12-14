@@ -50,6 +50,8 @@ function fraseGuia(r) {
   const cuenta = (clave) => r.por_estado.find((e) => e.clave === clave)?.total ?? 0
   const partes = []
   if (r.pendientes) partes.push(plural(r.pendientes, 'inscripción por revisar', 'inscripciones por revisar'))
+  if (r.beneficiarios_en_revision)
+    partes.push(plural(r.beneficiarios_en_revision, 'beneficiario en revisión', 'beneficiarios en revisión'))
   const aspirantes = cuenta('aspirante')
   if (aspirantes) partes.push(plural(aspirantes, 'aspirante espera', 'aspirantes esperan') + ' decisión de admisión')
   const admitidos = cuenta('admitido')

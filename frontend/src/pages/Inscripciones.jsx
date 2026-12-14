@@ -6,6 +6,7 @@ import { Icono } from '../components/Iconos'
 import { Pildoras, Titulo, Vacio } from '../components/UI'
 import { useResumen } from '../resumen'
 import { fechaHora } from '../util'
+import FiltroPrograma from '../components/FiltroPrograma'
 
 const TAMANO = 10
 
@@ -24,6 +25,7 @@ export default function Inscripciones() {
   const [params] = useSearchParams()
   const { resumen, recargar: recargarResumen } = useResumen()
   const [estado, setEstado] = useState(params.get('estado') ?? '')
+  const [programa, setPrograma] = useState('')
 
   useEffect(() => {
     setEstado(params.get('estado') ?? '')
@@ -40,6 +42,7 @@ export default function Inscripciones() {
     let vigente = true
     const params = new URLSearchParams({ page, size: TAMANO })
     if (estado) params.set('estado', estado)
+    if (programa) params.set('id_programa', programa)
     setError('')
     api(`/inscripciones?${params}`)
       .then((d) => vigente && setDatos(d))
@@ -47,7 +50,7 @@ export default function Inscripciones() {
     return () => {
       vigente = false
     }
-  }, [estado, page, recarga])
+  }, [estado, programa, page, recarga])
 
   async function importar() {
     setImportando(true)
@@ -74,7 +77,7 @@ export default function Inscripciones() {
         <div>
           <Titulo>Inscripciones</Titulo>
           <p>
-            Pulsa «Importar respuestas» para traer las nuevas del formulario. Las respuestas con un documento que ya tiene un beneficiario no se importan; los posibles duplicados y los datos que no cuadran quedan en revisión.
+            Pulsa «Importar respuestas» para traer las nuevas del formulario. Los documentos repetidos no se importan y los datos que no cuadran quedan en revisión.
           </p>
         </div>
         <button className="btn btn-grande" onClick={importar} disabled={importando}>
@@ -93,6 +96,7 @@ export default function Inscripciones() {
         </section>
       )}
 
+      <div className="filtros-fila">
       <Pildoras
         etiqueta="Filtrar por estado"
         valor={estado}
@@ -110,6 +114,8 @@ export default function Inscripciones() {
           })),
         ]}
       />
+      <FiltroPrograma valor={programa} onCambio={(v) => { setPrograma(v); setPage(1) }} />
+      </div>
 
       {error && <div className="alerta" role="alert">{error}</div>}
 

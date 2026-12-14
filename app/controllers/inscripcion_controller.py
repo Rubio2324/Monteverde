@@ -28,12 +28,15 @@ def importar(request: Request, admin: Usuario = SoloAdmin, db: Session = Depends
 def listar(
     request: Request,
     estado: str | None = Query(default=None, max_length=20),
+    id_programa: int | None = None,
     page: int = Query(default=1, ge=1),
     size: int = Query(default=20, ge=1, le=100),
     admin: Usuario = SoloAdmin,
     db: Session = Depends(get_db),
 ):
-    return servicio.listar(db, admin.numero_identificacion, estado, page, size, _ip(request))
+    return servicio.listar(
+        db, admin.numero_identificacion, estado, page, size, _ip(request), id_programa
+    )
 
 
 @router.get("/{id_inscripcion}/prellenado")

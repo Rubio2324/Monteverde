@@ -34,3 +34,30 @@ def incoherencias(
     if primera_comunion and bautizado is False:
         motivos.append("Figura con primera comunión pero no bautizado; la comunión requiere el bautizo")
     return motivos
+
+
+# Alertas de un beneficiario: si tiene alguna queda "En revision".
+# Las mismas condiciones en SQL estan en persona_repository.condiciones_alerta.
+ESTADOS_ACTIVOS = {"aspirante", "admitido", "matriculado"}
+
+
+def alertas(
+    *, tipo, nacimiento, bautizado, primera_comunion, autoriza, estado,
+    acudientes: int, cursos: int, programas: int,
+) -> list[str]:
+    estado = getattr(estado, "value", estado)
+    lista = []
+    if not autoriza:
+        lista.append("Sin autorización de datos")
+    if incoherencias(tipo, nacimiento, bautizado, primera_comunion):
+        lista.append("Datos que no cuadran")
+    if not programas:
+        lista.append("Sin programa")
+    if estado == "matriculado" and not cursos:
+        lista.append("Matriculado sin cursos")
+    if (
+        nacimiento is not None and edad(nacimiento) < 18
+        and estado in ESTADOS_ACTIVOS and not acudientes
+    ):
+        lista.append("Menor sin acudiente")
+    return lista

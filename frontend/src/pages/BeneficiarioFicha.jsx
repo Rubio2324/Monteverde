@@ -72,6 +72,16 @@ function SiguientePaso({ ficha, acudientes, cursos, menor, onCambiarEstado, irA,
       </Aviso>
     )
   }
+  if (!ficha.programas?.length) {
+    return (
+      <Aviso
+        tono="alerta" icono="alert" titulo="No está inscrito en ningún programa"
+        accion={<Link to={`/beneficiarios/${ficha.numero_identificacion}/editar`} className="btn-suave">Asignar programa</Link>}
+      >
+        Indica si pertenece a Juventus, Mejor Bachiller u otro programa para mostrarle los cursos que le corresponden.
+      </Aviso>
+    )
+  }
   const estado = ficha.estado || 'aspirante'
   if (estado === 'matriculado' && cursos.length === 0) {
     return (
@@ -191,6 +201,7 @@ export default function BeneficiarioFicha() {
   }
 
   const barrio = cat?.barrios.find((b) => b.id === ficha.id_barrio)
+  const programas = (ficha.programas ?? []).map((p) => p.nombre).join(', ')
   const permitidas = TRANSICIONES[ficha.estado || 'aspirante']
   const anios = edad(ficha.fecha_nacimiento)
   const menor = anios !== null && anios < 18
@@ -234,6 +245,7 @@ export default function BeneficiarioFicha() {
           )}
         </div>
         <ul className="heroe-datos">
+          <li><span>Programa</span><strong>{programas || 'Sin programa'}</strong></li>
           <li><span>Grado</span><strong>{ficha.grado || '—'}</strong></li>
           <li><span>Institución</span><strong>{nombreDe(cat?.instituciones, ficha.id_institucion) || '—'}</strong></li>
           <li><span>Acudientes</span><strong>{acudientes.length}</strong></li>
@@ -265,6 +277,7 @@ export default function BeneficiarioFicha() {
             <section className="glass seccion">
               <h2>Datos personales</h2>
               <div className="datos">
+                <Dato etiqueta="Programa" valor={programas} />
                 <Dato etiqueta="Fecha de nacimiento" valor={fecha(ficha.fecha_nacimiento)} />
                 <Dato etiqueta="Grado" valor={ficha.grado} />
                 <Dato etiqueta="Institución" valor={nombreDe(cat?.instituciones, ficha.id_institucion)} />

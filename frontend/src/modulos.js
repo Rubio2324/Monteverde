@@ -6,6 +6,7 @@ export const MODULOS = [
     descripcion: 'Fichas, estados, historial y acudientes.',
     icono: 'users',
     grupo: 'Gestion',
+    contador: 'revision',
     roles: ['Administrador'],
   },
   {

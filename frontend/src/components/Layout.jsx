@@ -137,7 +137,9 @@ export default function Layout() {
   const modulos = modulosDe(user.roles)
   const compacto = pref.menuCompacto
   const pendientes = resumen?.pendientes ?? 0
-  const nav = useIndicador('a.active', [location.pathname, compacto, pendientes > 0], { vertical: true })
+  const enRevision = resumen?.beneficiarios_en_revision ?? 0
+  const porRevisar = pendientes + enRevision
+  const nav = useIndicador('a.active', [location.pathname, compacto, porRevisar > 0], { vertical: true })
   useBrilloCursor()
   let k = 0 // orden de entrada de los enlaces del menu
 
@@ -163,7 +165,7 @@ export default function Layout() {
     buscador.current?.blur()
   }
 
-  const contador = (m) => (m.contador === 'pendientes' ? pendientes : 0)
+  const contador = (m) => (m.contador === 'pendientes' ? pendientes : m.contador === 'revision' ? enRevision : 0)
 
   return (
     <div className={`shell${compacto ? ' compacto' : ''}${menuMovil ? ' menu-abierto' : ''}`}>
@@ -226,14 +228,21 @@ export default function Layout() {
           </div>
         </nav>
 
-        {pendientes > 0 && !compacto && (
-          <Link to="/inscripciones?estado=revision" className="lateral-aviso">
+        {porRevisar > 0 && !compacto && (
+          <div className="lateral-aviso">
             <span className="lateral-aviso-titulo">Por revisar</span>
-            <strong>{pendientes}</strong>
-            <span>
-              {pendientes === 1 ? 'inscripción necesita' : 'inscripciones necesitan'} tu revisión
-            </span>
-          </Link>
+            <strong>{porRevisar}</strong>
+            {pendientes > 0 && (
+              <Link to="/inscripciones?estado=revision" className="lateral-aviso-fila">
+                {pendientes} {pendientes === 1 ? 'inscripción' : 'inscripciones'} <Icono nombre="arrow" />
+              </Link>
+            )}
+            {enRevision > 0 && (
+              <Link to="/beneficiarios?estado=revision" className="lateral-aviso-fila">
+                {enRevision} {enRevision === 1 ? 'beneficiario en revisión' : 'beneficiarios en revisión'} <Icono nombre="arrow" />
+              </Link>
+            )}
+          </div>
         )}
 
         <MenuUsuario user={user} salir={salir} compacto={compacto} />

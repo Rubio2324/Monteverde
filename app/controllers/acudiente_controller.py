@@ -26,6 +26,7 @@ def _ip(request: Request) -> str | None:
 def listar(
     request: Request,
     q: str | None = Query(default=None, max_length=100),
+    id_programa: int | None = None,
     page: int = Query(default=1, ge=1),
     size: int = Query(default=24, ge=1, le=100),
     admin: Usuario = Depends(requiere_roles("Administrador")),
@@ -33,7 +34,7 @@ def listar(
 ):
     """Acudientes con sus beneficiarios a cargo. Busca por documento o nombre del acudiente o de un hijo."""
     ip = request.client.host if request.client else None
-    return servicio.listar_acudientes(db, admin, q, page, size, ip)
+    return servicio.listar_acudientes(db, admin, q, page, size, ip, id_programa)
 
 
 @router.patch("/{documento}", response_model=AcudienteResumen)

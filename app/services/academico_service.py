@@ -202,6 +202,9 @@ def matricular(
         db, "MATRICULAR", "ok", admin.numero_identificacion,
         recurso=documento, ip=ip, detalle=f"curso {id_curso}: {curso.nombre}",
     )
+    # Si el curso es de un programa en el que no estaba, queda inscrito tambien en ese programa
+    if curso.id_programa not in repo.programas_de_persona(db, documento):
+        personas.agregar_programa(db, documento, curso.id_programa)
     # Un admitido que se inscribe en su primer curso pasa a Matriculado en la misma operacion
     if estado == EstadoProceso.admitido:
         personas.agregar_estado(

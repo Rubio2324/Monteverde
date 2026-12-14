@@ -402,8 +402,8 @@ def _importar(db: Session, admin_documento, ip, automatica: bool) -> dict:
     return conteo
 
 
-def listar(db: Session, admin_documento: str, estado, page, size, ip):
-    total, items = formularios.listar(db, estado, page, size)
+def listar(db: Session, admin_documento: str, estado, page, size, ip, id_programa=None):
+    total, items = formularios.listar(db, estado, page, size, id_programa)
     bitacora.registrar(db, "LISTAR_INSCRIPCIONES", "ok", admin_documento, ip=ip)
     db.commit()
     return {"total": total, "page": page, "size": size, "items": items}
@@ -525,6 +525,10 @@ def prellenado(db: Session, admin_documento: str, id_inscripcion: int) -> dict:
         correo = None
     bautizado, comunion = mapeo.sacramentos(d.get("sacramentos"))
     tipo = mapeo.tipo_documento(d.get("tipo_documento")) if d.get("tipo_documento") else None
+    nombre_programa = d.get("programa") or settings.programa_inscripcion
+    programa = catalogos.programa_por_nombre(db, nombre_programa)
+    if programa is None:
+        pendientes.append(f"Programa no está en el catálogo: {nombre_programa}")
     pendientes += [
         f"Revisa: {m}" for m in coherencia.incoherencias(tipo, nacimiento, bautizado, comunion)
     ]
@@ -536,6 +540,7 @@ def prellenado(db: Session, admin_documento: str, id_inscripcion: int) -> dict:
     db.commit()
     return {
         "tipo_identificacion": tipo,
+        "programas": [programa.id_programa] if programa else [],
         "numero_identificacion": solo_digitos(d.get("documento")) or None,
         "nombres": d.get("nombres"),
         "apellidos": d.get("apellidos"),

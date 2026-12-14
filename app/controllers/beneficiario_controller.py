@@ -42,13 +42,14 @@ def listar(
     q: str | None = Query(default=None, max_length=100),
     estado: EstadoProceso | None = None,
     id_programa: int | None = None,
+    revision: bool = False,
     page: int = Query(default=1, ge=1),
     size: int = Query(default=20, ge=1, le=100),
     admin: Usuario = SoloAdmin,
     db: Session = Depends(get_db),
 ):
     return _ejecutar(
-        servicio.listar, db, admin, q, estado, id_programa, page, size, _ip(request)
+        servicio.listar, db, admin, q, estado, id_programa, page, size, _ip(request), revision
     )
 
 

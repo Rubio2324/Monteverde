@@ -1,4 +1,5 @@
 ﻿from datetime import date
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -32,6 +33,8 @@ class DatosPersona(BaseModel):
 
 
 class BeneficiarioCreate(DatosPersona):
+    # Programas de la corporacion en los que queda inscrito (al menos uno)
+    programas: list[int] = Field(min_length=1)
     numero_identificacion: str = Field(pattern=r"^\d{5,15}$")
     tipo_identificacion: str = Field(pattern=TIPOS)
     nombres: str = Field(min_length=1, max_length=120)
@@ -41,6 +44,7 @@ class BeneficiarioCreate(DatosPersona):
 
 
 class BeneficiarioUpdate(DatosPersona):
+    programas: Annotated[list[int], Field(min_length=1)] | None = None
     tipo_identificacion: str | None = Field(default=None, pattern=TIPOS)
     nombres: str | None = Field(default=None, min_length=1, max_length=120)
     apellidos: str | None = Field(default=None, min_length=1, max_length=120)
@@ -48,7 +52,13 @@ class BeneficiarioUpdate(DatosPersona):
     autoriza_tratamiento_datos: bool | None = None
 
 
+class ProgramaResumen(BaseModel):
+    id_programa: int
+    nombre: str
+
+
 class BeneficiarioOut(BaseModel):
+    programas: list[ProgramaResumen] = []
     numero_identificacion: str
     tipo_identificacion: str
     nombres: str
@@ -83,6 +93,9 @@ class BeneficiarioItem(BaseModel):
     estado: EstadoProceso | None
     acudientes: int = 0
     cursos: int = 0
+    programas: list[str] = []
+    # Motivos por los que queda "En revision" (vacio si no tiene alertas)
+    alertas: list[str] = []
 
 
 class Pagina(BaseModel):

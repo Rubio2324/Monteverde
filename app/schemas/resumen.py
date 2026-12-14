@@ -43,6 +43,7 @@ class Resumen(BaseModel):
     inscripciones_por_estado: list[Conteo]
     pendientes: int
     matriculados_sin_curso: int = 0
+    beneficiarios_en_revision: int = 0
     ultimas_inscripciones: list[InscripcionReciente]
     cursos: int
     cursos_vigentes: int

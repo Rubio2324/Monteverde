@@ -3,6 +3,7 @@ from datetime import date
 from sqlalchemy.orm import Session
 
 from app.models.enums import EstadoProceso
+from app.repositories import persona_repository as personas
 from app.repositories import resumen_repository as repo
 
 ESTADOS_INSCRIPCION = ["procesada", "revision", "error", "descartada", "pendiente"]
@@ -40,6 +41,7 @@ def resumen(db: Session) -> dict:
         ],
         "pendientes": inscripciones.get("revision", 0) + inscripciones.get("error", 0),
         "matriculados_sin_curso": repo.matriculados_sin_curso(db),
+        "beneficiarios_en_revision": personas.contar_en_revision(db, hoy),
         "ultimas_inscripciones": [
             {
                 "id": i.id,

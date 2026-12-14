@@ -1,9 +1,10 @@
 ﻿from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import String, cast, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import InscripcionFormulario as Inscripcion
+from app.models import Programa, ProgramaPersona
 
 
 def existe(db: Session, id_respuesta: str) -> bool:
@@ -27,8 +28,23 @@ def guardar(
     return registro
 
 
-def listar(db: Session, estado: str | None, page: int, size: int):
+def _del_programa(db: Session, id_programa: int):
+    """Inscripciones de un programa: la respuesta lo eligio, o el beneficiario ya esta en el."""
+    nombre = db.scalar(select(Programa.nombre).where(Programa.id_programa == id_programa)) or ""
+    return or_(
+        exists().where(
+            ProgramaPersona.numero_identificacion_persona == Inscripcion.numero_identificacion,
+            ProgramaPersona.id_programa == id_programa,
+        ),
+        # Respuesta guardada tal cual: {"... Programa al que se inscribe": "Juventus", ...}
+        cast(Inscripcion.datos, String).ilike(f'%se inscribe": "{nombre}"%'),
+    )
+
+
+def listar(db: Session, estado: str | None, page: int, size: int, id_programa: int | None = None):
     filtros = [Inscripcion.estado_procesamiento == estado] if estado else []
+    if id_programa:
+        filtros.append(_del_programa(db, id_programa))
     total = db.scalar(select(func.count()).select_from(Inscripcion).where(*filtros))
     items = db.scalars(
         select(Inscripcion)

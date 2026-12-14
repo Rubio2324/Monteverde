@@ -101,9 +101,9 @@ def _resumen_de(db: Session, documento: str) -> dict:
     return _resumen(a, u, repo.hijos_de(db, [documento])[documento])
 
 
-def listar_acudientes(db: Session, admin: Usuario, q, page: int, size: int, ip):
+def listar_acudientes(db: Session, admin: Usuario, q, page: int, size: int, ip, id_programa=None):
     """Todos los acudientes con los beneficiarios que tienen a cargo."""
-    total, filas = repo.listar_todos(db, q, page, size)
+    total, filas = repo.listar_todos(db, q, page, size, id_programa)
     hijos = repo.hijos_de(db, [a.numero_identificacion for a, _ in filas])
     items = [_resumen(a, u, hijos[a.numero_identificacion]) for a, u in filas]
     bitacora.registrar(

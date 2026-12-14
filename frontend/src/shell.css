@@ -1251,3 +1251,41 @@ a.btn-suave, a.btn { text-decoration: none; }
 [data-tema='claro'] .aviso-exito { color: #166534; }
 .aviso-exito svg { width: 16px; height: 16px; }
 .ver-otros { justify-self: start; }
+
+/* Programas: formulario, lista de beneficiarios */
+.programas-form { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.programas-form legend { padding: 0; margin-bottom: 8px; font-size: 0.86rem; font-weight: 600; }
+.programas-opciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.opcion-programa {
+  display: inline-flex; align-items: center; gap: 9px; padding: 10px 16px; border-radius: 14px; cursor: pointer;
+  background: rgb(var(--luz) / 0.05); border: 1px solid rgb(var(--luz) / 0.14); font-weight: 600; font-size: 0.9rem;
+  transition: background 0.15s, border-color 0.15s;
+}
+.opcion-programa input { width: 17px; height: 17px; margin: 0; accent-color: var(--verde); }
+.opcion-programa.activa { background: rgb(var(--luz) / 0.12); border-color: var(--verde); }
+.programas-celda { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.programas-celda .pildora-programa { white-space: nowrap; font-size: 0.74rem; }
+.sin-programa { font-size: 0.8rem; color: var(--ambar); }
+[data-tema='claro'] .sin-programa { color: #b45309; }
+
+/* Tarjeta "Por revisar": una fila por tipo de pendiente */
+.lateral-aviso:hover { transform: none; }
+.lateral-aviso .lateral-aviso-fila {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px -6px 0; padding: 4px 6px;
+  border-radius: 10px; font-size: 0.8rem; color: var(--tenue); text-decoration: none; transition: background 0.15s, color 0.15s;
+}
+.lateral-aviso .lateral-aviso-fila:hover { background: rgba(251, 191, 36, 0.14); color: var(--texto); }
+.lateral-aviso-fila svg { width: 14px; height: 14px; flex: none; }
+/* Beneficiarios con alertas */
+.e-revision { --color: #fbbf24; }
+.b-revision { color: #fde68a; background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.5); }
+[data-tema='claro'] .b-revision { color: #92400e; }
+.estado-celda { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* Filtro por programa en las listas */
+.filtros-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.filtros-fila .pildoras { margin: 0; }
+.filtro-programa { width: auto; min-width: 200px; }
+
+/* Cabecera: el texto ocupa el espacio y el boton queda a su lado, sin bajar debajo del texto */
+.cabecera > div:first-child { flex: 1 1 320px; min-width: 0; }
+.cabecera > div:first-child p { max-width: 72ch; }

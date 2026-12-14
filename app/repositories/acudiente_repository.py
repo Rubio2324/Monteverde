@@ -1,7 +1,7 @@
 from sqlalchemy import delete, exists, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
-from app.models import Acudiente, AcudientePersona, Persona, Usuario
+from app.models import Acudiente, AcudientePersona, Persona, ProgramaPersona, Usuario
 from app.repositories.persona_repository import _estado_vigente
 
 
@@ -12,10 +12,20 @@ def _coincide(usuario, patron):
     )
 
 
-def listar_todos(db: Session, q: str | None, page: int, size: int):
+def listar_todos(db: Session, q: str | None, page: int, size: int, id_programa: int | None = None):
     """Acudientes paginados; la busqueda tambien encuentra al acudiente por el nombre de un hijo."""
     union = Usuario.numero_identificacion == Acudiente.numero_identificacion
     filtros = []
+    if id_programa:
+        # Acudientes con al menos un beneficiario a cargo en ese programa
+        filtros.append(
+            exists().where(
+                AcudientePersona.id_acudiente == Acudiente.numero_identificacion,
+                ProgramaPersona.numero_identificacion_persona
+                == AcudientePersona.numero_identificacion_persona,
+                ProgramaPersona.id_programa == id_programa,
+            )
+        )
     if q:
         patron = f"%{q}%"
         hijo = aliased(Usuario)

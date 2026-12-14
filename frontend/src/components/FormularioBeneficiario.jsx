@@ -16,13 +16,14 @@ const TIPOS = [
 ]
 
 const PASOS = [
-  { titulo: 'Identificación', texto: 'Documento, nombre y autorización' },
+  { titulo: 'Identificación', texto: 'Programa, documento y autorización' },
   { titulo: 'Contacto y ubicación', texto: 'Dónde vive y cómo contactarlo' },
   { titulo: 'Formación y fe', texto: 'Colegio, grado y sacramentos' },
   { titulo: 'Documentos y notas', texto: 'Enlaces y observaciones' },
 ]
 
 const VACIO = {
+  programas: [],
   tipo_identificacion: 'TI',
   numero_identificacion: '',
   nombres: '',
@@ -60,6 +61,8 @@ function desdeFicha(ficha) {
     // Lo que no venga (p. ej. al precargar desde una inscripcion) conserva el valor por defecto
     f[k] = k === 'autoriza_tratamiento_datos' ? !!ficha[k] : ficha[k] == null ? VACIO[k] : aTexto(ficha[k])
   }
+  // La ficha trae [{id_programa, nombre}]; el precargado de una inscripcion trae [id]
+  f.programas = (ficha.programas ?? []).map((p) => Number(p?.id_programa ?? p))
   return f
 }
 
@@ -69,6 +72,7 @@ const logico = (v) => (v === '' ? null : v === 'true')
 
 function armar(f) {
   return {
+    programas: f.programas,
     tipo_identificacion: f.tipo_identificacion,
     nombres: f.nombres.trim(),
     apellidos: f.apellidos.trim(),
@@ -118,7 +122,17 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
 
   // Datos que no cuadran entre si (tipo de documento vs. edad, sacramentos)
   const incoherente = incoherencias(f)
-  const reglaDelPaso = { 0: incoherente.documento, 2: incoherente.sacramentos }
+  const reglaDelPaso = {
+    0: f.programas.length === 0 ? 'Elige al menos un programa.' : incoherente.documento,
+    2: incoherente.sacramentos,
+  }
+  const alternarPrograma = (id) =>
+    setF((actual) => ({
+      ...actual,
+      programas: actual.programas.includes(id)
+        ? actual.programas.filter((p) => p !== id)
+        : [...actual.programas, id],
+    }))
 
   // Revisa los campos de un paso; si algo falla lo muestra y devuelve false
   function valido(i) {
@@ -200,6 +214,21 @@ export default function FormularioBeneficiario({ inicial, modo, onEnviar, cancel
       <form className="glass form-panel" onSubmit={enviar} noValidate>
         {Paso({ i: 0, children: (
           <div className="form-rejilla">
+            <fieldset className="campo-ancho programas-form">
+              <legend>Programa</legend>
+              <div className="programas-opciones">
+                {(cat?.programas ?? []).map((p) => (
+                  <label key={p.id} className={`opcion-programa${f.programas.includes(p.id) ? ' activa' : ''}`}>
+                    <input type="checkbox" checked={f.programas.includes(p.id)} onChange={() => alternarPrograma(p.id)} />
+                    {p.nombre}
+                  </label>
+                ))}
+                {!cat && <span className="tenue pequeno">Cargando programas…</span>}
+              </div>
+              {f.programas.length === 0 && (
+                <span className="ayuda-campo">Elige al menos un programa (puede estar en varios).</span>
+              )}
+            </fieldset>
             <label>
               Tipo de documento
               <select value={f.tipo_identificacion} onChange={poner('tipo_identificacion')}>

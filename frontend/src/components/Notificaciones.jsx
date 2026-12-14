@@ -29,11 +29,12 @@ function armar(r) {
       titulo: plural(error, 'inscripción con error', 'inscripciones con error'),
       texto: 'No se pudieron procesar; revísalas y descártalas.',
     })
-  if (r.matriculados_sin_curso)
+  if (r.beneficiarios_en_revision)
     tareas.push({
-      id: 'sin-curso', firma: `sin-curso:${r.matriculados_sin_curso}`, tono: 'rojo', icono: 'book', a: '/beneficiarios?estado=matriculado',
-      titulo: plural(r.matriculados_sin_curso, 'matriculado sin cursos', 'matriculados sin cursos'),
-      texto: 'Están como Matriculado pero no tienen ninguna matrícula.',
+      id: 'beneficiarios-revision', firma: `beneficiarios-revision:${r.beneficiarios_en_revision}`, tono: 'ambar', icono: 'alert',
+      a: '/beneficiarios?estado=revision',
+      titulo: plural(r.beneficiarios_en_revision, 'beneficiario en revisión', 'beneficiarios en revisión'),
+      texto: 'Sin programa, datos que no cuadran, menores sin acudiente o matriculados sin cursos.',
     })
   if (aspirantes)
     tareas.push({
